@@ -1,10 +1,6 @@
 'use strict';
 
 GenshinLog.shared.preciousData = (() => {
-  const PRECIOUS_STORAGE_KEY = 'gachaHistory.preciousOnly.data.v8';
-  const PRECIOUS_STORAGE_META_KEY = 'gachaHistory.preciousOnly.meta.v8';
-  const PRECIOUS_STORAGE_BASELINE_KEY = 'gachaHistory.preciousOnly.baseline.v8';
-
   const PRECIOUS_DATA_TYPE = 'precious-resources';
   const PRECIOUS_SCHEMA_VERSION = 2;
   const PRECIOUS_MATERIALS = [
@@ -44,34 +40,20 @@ GenshinLog.shared.preciousData = (() => {
   }
   function normalizeVersionIncomeSourceList(materialKey, list) {
     const defaults = PRECIOUS_VERSION_INCOME_SOURCE_OPTIONS[materialKey] ?? [];
-    const base = Array.isArray(list) ? list : defaults;
-    const mapped = base.map((item, index) => {
-      if (!item) return null;
-      if (typeof item === 'string') {
-        const value = item.trim();
-        if (!value) return null;
-        return { key: value, label: value };
-      }
-      const key = String(item.key ?? item.label ?? `source-${index + 1}`).trim();
-      const label = String(item.label ?? item.key ?? `来源 ${index + 1}`).trim();
-      if (!key || !label) return null;
-      return { key, label };
-    }).filter(Boolean);
+    const mapped = (Array.isArray(list) ? list : []).flatMap((item) => {
+      const key = String(item?.key ?? '').trim();
+      const label = String(item?.label ?? '').trim();
+      return key && label ? [{ key, label }] : [];
+    });
     return [...defaults, ...mapped].reduce((acc, item) => {
       if (!acc.some((existing) => existing.key === item.key)) acc.push(item);
       return acc;
     }, []);
   }
-  function normalizePreciousVersionId(versionId, legacyVersionIdMap = new Map()) {
-    const normalizedId = String(versionId ?? '').trim();
-    if (!normalizedId) return '';
-    if (GENSHIN_VERSION_INFO.getVersionById(normalizedId)) return normalizedId;
-    return legacyVersionIdMap.get(normalizedId) ?? normalizedId;
-  }
-  function normalizeVersionEntries(entries, legacyVersionIdMap) {
+  function normalizeVersionEntries(entries) {
     return Array.isArray(entries)
       ? entries.map((item) => ({
-        versionId: normalizePreciousVersionId(item?.versionId, legacyVersionIdMap),
+        versionId: String(item?.versionId ?? '').trim(),
         amount: Number(item?.amount ?? 0),
       })).filter((item) => item.versionId)
       : [];
@@ -88,11 +70,11 @@ GenshinLog.shared.preciousData = (() => {
       })).filter((item) => item.source)
       : [];
   }
-  function normalizeExpenses(list, materialKey, legacyVersionIdMap) {
+  function normalizeExpenses(list, materialKey) {
     return Array.isArray(list)
       ? list.map((item, index) => ({
         id: String(item?.id ?? `${materialKey}-expense-${index + 1}`),
-        versionId: normalizePreciousVersionId(item?.versionId, legacyVersionIdMap),
+        versionId: String(item?.versionId ?? '').trim(),
         amount: Number(item?.amount ?? 0),
         setName: item?.setName ?? '',
         slot: item?.slot ?? '生之花',
@@ -102,23 +84,10 @@ GenshinLog.shared.preciousData = (() => {
       }))
       : [];
   }
-  function normalizeExpenseSetOptions(list, materialKey, expenses = []) {
+  function normalizeExpenseSetOptions(list, expenses = []) {
     const fromList = Array.isArray(list) ? list : [];
     const fromExpenses = Array.isArray(expenses) ? expenses.map((item) => item?.setName).filter(Boolean) : [];
     return [...new Set([...fromList, ...fromExpenses].map((item) => String(item).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
-  }
-  function buildLegacyPreciousVersionIdMap(versions) {
-    const versionIdMap = new Map();
-    if (!Array.isArray(versions)) return versionIdMap;
-    versions.forEach((item, index) => {
-      const legacyId = String(item?.id ?? `version-${index + 1}`).trim();
-      if (!legacyId) return;
-      const builtInVersion = GENSHIN_VERSION_INFO.getVersionBySortKey(item?.sortKey)
-        ?? GENSHIN_VERSION_INFO.getVersionByLabel(item?.label)
-        ?? GENSHIN_VERSION_INFO.getVersionById(legacyId);
-      if (builtInVersion) versionIdMap.set(legacyId, builtInVersion.id);
-    });
-    return versionIdMap;
   }
   function assertKnownPreciousVersionIds(materials) {
     const unknownVersionIds = new Set();
@@ -134,11 +103,10 @@ GenshinLog.shared.preciousData = (() => {
       });
     });
     if (unknownVersionIds.size) {
-      throw new Error(`存在无法迁移到内置版本的 versionId：${[...unknownVersionIds].join('、')}`);
+      throw new Error(`存在未知的内置 versionId：${[...unknownVersionIds].join('、')}`);
     }
   }
   function normalizePreciousResources(raw) {
-    const legacyVersionIdMap = buildLegacyPreciousVersionIdMap(raw?.versions);
     const materials = {};
     PRECIOUS_MATERIALS.forEach((material) => {
       const source = raw?.materials?.[material.key] ?? {};
@@ -150,12 +118,12 @@ GenshinLog.shared.preciousData = (() => {
             sourceKey: String(item?.sourceKey ?? '').trim(),
             note: item?.note ?? '',
             updateTime: item?.updateTime ?? null,
-            entries: normalizeVersionEntries(item?.entries, legacyVersionIdMap),
+            entries: normalizeVersionEntries(item?.entries),
           })).filter((item) => item.sourceKey)
           : [],
         otherIncomes: normalizeOtherIncomes(source.otherIncomes, material.key),
-        expenses: normalizeExpenses(source.expenses, material.key, legacyVersionIdMap),
-        expenseSetOptions: normalizeExpenseSetOptions(source.expenseSetOptions, material.key, source.expenses),
+        expenses: normalizeExpenses(source.expenses, material.key),
+        expenseSetOptions: normalizeExpenseSetOptions(source.expenseSetOptions, source.expenses),
       };
     });
     assertKnownPreciousVersionIds(materials);
@@ -163,15 +131,11 @@ GenshinLog.shared.preciousData = (() => {
   }
   function validateAndNormalizePreciousData(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('JSON 根节点必须是对象。');
-    if (raw.dataType !== undefined && raw.dataType !== PRECIOUS_DATA_TYPE) {
+    if (raw.dataType !== PRECIOUS_DATA_TYPE) {
       throw new Error(`JSON 数据类型不匹配：贵重资源页仅支持 dataType: ${PRECIOUS_DATA_TYPE}。`);
     }
-    const schemaVersion = Number(raw.schemaVersion);
-    if (![1, PRECIOUS_SCHEMA_VERSION].includes(schemaVersion)) {
-      throw new Error(`当前贵重资源页仅支持 schemaVersion: 1 或 ${PRECIOUS_SCHEMA_VERSION} 的 JSON。`);
-    }
-    if (schemaVersion === 1 && !Array.isArray(raw.versions)) {
-      throw new Error('该文件不是有效的贵重资源 schemaVersion: 1 JSON：缺少 versions 数组。');
+    if (raw.schemaVersion !== PRECIOUS_SCHEMA_VERSION) {
+      throw new Error(`当前贵重资源页仅支持 schemaVersion: ${PRECIOUS_SCHEMA_VERSION} 的 JSON。`);
     }
     if (!raw.materials || typeof raw.materials !== 'object' || Array.isArray(raw.materials)) {
       throw new Error('该文件不是有效的贵重资源 JSON：缺少 materials 对象。');
@@ -185,9 +149,33 @@ GenshinLog.shared.preciousData = (() => {
     return normalizePreciousResources(raw);
   }
 
+  function buildSamplePreciousData() {
+    const now = new Date().toISOString();
+    return {
+      dataType: PRECIOUS_DATA_TYPE,
+      schemaVersion: PRECIOUS_SCHEMA_VERSION,
+      materials: {
+        sanctifyingUnction: {
+          versionIncomeSources: [{ key: 'extraction', label: '萃取' }, { key: 'bp', label: '纪行' }],
+          versionIncomeRecords: [
+            { id: 'sample-unction-version-extraction', sourceKey: 'extraction', note: '版本周期来源示例', updateTime: now, entries: [{ versionId: '5.5', amount: 2 }, { versionId: '5.6', amount: 2 }] },
+          ],
+          otherIncomes: [{ id: 'sample-unction-other-1', source: '其他', cycleLabel: '补发', amount: 1, note: '示例', updateTime: now }],
+          expenses: [],
+        },
+        sanctifyingEssence: {
+          versionIncomeSources: [{ key: 'nether', label: '幽境' }, { key: 'bp', label: '纪行' }],
+          versionIncomeRecords: [],
+          otherIncomes: [{ id: 'sample-essence-other-1', source: '其他', cycleLabel: '一次性获取', amount: 2, note: '', updateTime: now }],
+          expenses: [{ id: 'sample-expense-1', versionId: '5.6', amount: 2, setName: '逐影猎人', slot: '理之冠', mainStat: '暴击', note: '测试示例', updateTime: now }],
+        },
+      },
+    };
+  }
+
   return {
-    PRECIOUS_DATA_TYPE, PRECIOUS_SCHEMA_VERSION, PRECIOUS_MATERIALS, cloneData, buildPreciousTemplateData,
+    buildSample: buildSamplePreciousData,
+    PRECIOUS_MATERIALS, cloneData, buildPreciousTemplateData,
     validate: validateAndNormalizePreciousData,
-    legacyKeys: Object.freeze({ data: PRECIOUS_STORAGE_KEY, meta: PRECIOUS_STORAGE_META_KEY, baseline: PRECIOUS_STORAGE_BASELINE_KEY }),
   };
 })();

@@ -93,16 +93,6 @@
     return versions.find((version) => version.id === normalizedId) ?? null;
   }
 
-  function getVersionBySortKey(sortKey) {
-    const normalizedSortKey = String(sortKey ?? '').trim();
-    return versions.find((version) => version.sortKey === normalizedSortKey) ?? null;
-  }
-
-  function getVersionByLabel(label) {
-    const normalizedLabel = String(label ?? '').trim();
-    return versions.find((version) => version.label === normalizedLabel) ?? null;
-  }
-
   function getVersionPhaseByDate(value) {
     const date = normalizeDate(value);
     if (!date) return null;
@@ -136,8 +126,6 @@
     versions,
     normalizeDate,
     getVersionById,
-    getVersionBySortKey,
-    getVersionByLabel,
     getVersionPhaseByDate,
     getVersionPhaseByGroup,
     getCurrentVersion,

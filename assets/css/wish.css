@@ -1,19 +1,5 @@
 :where([data-genshin-view="wish"]) code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
 
-:where([data-genshin-view="wish"]) #upload-btn { order: 1; }
-
-:where([data-genshin-view="wish"]) #uigf-btn { order: 2; }
-
-:where([data-genshin-view="wish"]) #template-btn { order: 3; }
-
-:where([data-genshin-view="wish"]) #export-btn { order: 4; }
-
-:where([data-genshin-view="wish"]) #sample-btn { order: 5; }
-
-:where([data-genshin-view="wish"]) #reset-btn { order: 6; }
-
-:where([data-genshin-view="wish"]) .sync-status[data-type="muted"] { color: var(--muted); }
-
 :where([data-genshin-view="wish"]) .section-header h2 { margin: 0 0 8px; }
 
 :where([data-genshin-view="wish"]) .section-header p { margin: 0; color: var(--muted); }

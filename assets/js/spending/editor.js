@@ -32,7 +32,7 @@ GenshinLog.spending.editor = (view) => {
     data.fixedUpdateTimes[key] = new Date().toISOString();
     view.core.markSpendingChanged();
     view.rendering.rerenderSpending();
-    view.core.setSpendingSyncStatus('固定项计数已更新；如需保留，请导出 JSON。', 'success');
+    view.core.setSpendingSyncStatus('固定项计数已更新；如需保留，请导出存档。', 'success');
   }
 
   function openCreateOtherItemDialog() {

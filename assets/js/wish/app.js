@@ -4,6 +4,7 @@
   function createApp(view) {
     const { root, state, core, editor, importExport } = view;
     const { shared } = GenshinLog;
+    let reviewRequest;
 
     function bindEvents() {
       core.uigfBtn?.addEventListener('click', () => {
@@ -14,22 +15,25 @@
         const file = core.uigfInput.files?.[0];
         if (!file) return;
 
+        const request = Symbol();
+        reviewRequest = request;
         try {
           core.setSyncStatus('正在分析 UIGF 导入结果…');
           const base = state.currentData;
           const review = await importExport.analyzeUigfFromFile(file);
-          if (root.hidden || state.currentData !== base) return;
+          if (request !== reviewRequest || root.hidden || state.currentData !== base) return;
           state.pendingUigfReview = review;
           importExport.renderUigfReviewPanel(state.pendingUigfReview);
           core.uigfReviewDialog.showModal();
           editor.syncBodyDialogState();
           core.setSyncStatus('UIGF 分析完成，请确认是否应用。', 'success');
         } catch (error) {
+          if (request !== reviewRequest) return;
           const msg = error instanceof Error ? error.message : String(error);
           core.setSyncStatus(`UIGF 导入失败：${msg}`, 'error');
           alert(`UIGF 导入失败：${msg}`);
         } finally {
-          core.uigfInput.value = '';
+          if (request === reviewRequest) core.uigfInput.value = '';
         }
       });
 
@@ -62,7 +66,7 @@
         try {
           editor.saveEditedRecord();
           editor.closeEditDialog();
-          core.setSyncStatus('修改已写入当前页面数据；如需保留，请导出 JSON。', 'success');
+          core.setSyncStatus('修改已写入当前页面数据；如需保留，请导出存档。', 'success');
         } catch (error) {
           const msg = error instanceof Error ? error.message : String(error);
           core.setSyncStatus(`保存失败：${msg}`, 'error');
@@ -77,7 +81,7 @@
         view.data.run(() => {
           editor.deleteEditedRecord();
           editor.closeEditDialog();
-          core.setSyncStatus('条目已从当前页面数据中删除；如需保留，请导出 JSON。', 'success');
+          core.setSyncStatus('条目已从当前页面数据中删除；如需保留，请导出存档。', 'success');
         });
       });
 
@@ -86,7 +90,7 @@
         try {
           editor.saveTotalPulls();
           editor.closeTotalPullsDialog();
-          core.setSyncStatus('总抽数已写入当前页面数据；如需保留，请导出 JSON。', 'success');
+          core.setSyncStatus('总抽数已写入当前页面数据；如需保留，请导出存档。', 'success');
         } catch (error) {
           const msg = error instanceof Error ? error.message : String(error);
           core.setSyncStatus(`保存失败：${msg}`, 'error');
@@ -136,65 +140,14 @@
       return summary;
     }
 
-    function buildSampleData() {
-      const sampleData = importExport.buildTemplateData();
-      sampleData.wishData.standard.totalPulls = 80;
-      sampleData.wishData.standard.fiveStarHistory = [
-        {
-          id: 'standard-80',
-          pullIndex: 80,
-          time: null,
-          itemName: '刻晴',
-          itemType: '角色',
-          resultType: 'off-banner',
-          capturingRadiance: null,
-          pullVersion: null,
-          source: 'manual',
-        },
-      ];
-      sampleData.wishData.limitedCharacter.totalPulls = 160;
-      sampleData.wishData.limitedCharacter.fiveStarHistory = [
-        {
-          id: 'limitedCharacter-75',
-          pullIndex: 75,
-          time: null,
-          itemName: '迪卢克',
-          itemType: '角色',
-          resultType: 'off-banner',
-          capturingRadiance: null,
-          pullVersion: { label: '5.6', group: '5.6.0' },
-          source: 'manual',
-        },
-        {
-          id: 'limitedCharacter-152',
-          pullIndex: 152,
-          time: null,
-          itemName: '爱可菲',
-          itemType: '角色',
-          resultType: 'up',
-          capturingRadiance: false,
-          pullVersion: { label: '5.6', group: '5.6.0' },
-          source: 'manual',
-        },
-      ];
-      sampleData.wishData.limitedWeapon.totalPulls = 70;
-      sampleData.wishData.limitedWeapon.fiveStarHistory = [
-        {
-          id: 'limitedWeapon-63',
-          pullIndex: 63,
-          time: null,
-          itemName: '香韵奏者',
-          itemType: '武器',
-          resultType: 'up',
-          capturingRadiance: null,
-          pullVersion: { label: '5.6', group: '5.6.0' },
-          source: 'manual',
-        },
-      ];
-      return sampleData;
-    }
-
-    return { bindEvents, buildSampleData };
+    return {
+      bindEvents,
+      resetUigfReview() {
+        reviewRequest = null;
+        core.uigfInput.value = '';
+        state.pendingUigfReview = null;
+      },
+    };
   }
 
   const mounted = new WeakMap();
@@ -213,14 +166,12 @@
     const app = createApp(view);
     view.data = GenshinLog.shared.bindModuleData(view, site, {
       dataField: 'currentData',
-      template: view.importExport.buildTemplateData,
-      sample: app.buildSampleData,
-      filename: 'wish-data',
-      schema: 4,
       render: view.core.rerender,
       reset() {
         view.state.currentPages = Object.fromEntries(view.core.BANNERS.map(({ key }) => [key, 1]));
-        view.state.pendingUigfReview = null;
+        view.state.currentEditing = null;
+        view.state.currentTotalPullsEditing = null;
+        app.resetUigfReview();
       },
     });
     app.bindEvents();

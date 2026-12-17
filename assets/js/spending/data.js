@@ -1,10 +1,6 @@
 'use strict';
 
 GenshinLog.shared.spendingData = (() => {
-  const SPENDING_STORAGE_KEY = 'gachaHistory.spending.data.v1';
-  const SPENDING_STORAGE_META_KEY = 'gachaHistory.spending.meta.v1';
-  const SPENDING_STORAGE_BASELINE_KEY = 'gachaHistory.spending.baseline.v1';
-
   const SPENDING_DATA_TYPE = 'spending-history';
   const SPENDING_FIXED_PURCHASES = [
     { key: 'welkinMoon', label: '空月祝福', unitPrice: 30 },
@@ -77,10 +73,10 @@ GenshinLog.shared.spendingData = (() => {
 
   function validateAndNormalizeSpendingData(raw) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('JSON 根节点必须是对象。');
-    if (raw.dataType !== undefined && raw.dataType !== SPENDING_DATA_TYPE) {
+    if (raw.dataType !== SPENDING_DATA_TYPE) {
       throw new Error(`JSON 数据类型不匹配：氪金历史页仅支持 dataType: ${SPENDING_DATA_TYPE}。`);
     }
-    if (Number(raw.schemaVersion) !== 1) throw new Error('当前氪金历史页仅支持 schemaVersion: 1 的 JSON。');
+    if (raw.schemaVersion !== 1) throw new Error('当前氪金历史页仅支持 schemaVersion: 1 的 JSON。');
     if (!raw.fixedCounts || typeof raw.fixedCounts !== 'object' || Array.isArray(raw.fixedCounts)) {
       throw new Error('该文件不是有效的氪金历史 JSON：缺少 fixedCounts 对象。');
     }
@@ -92,9 +88,37 @@ GenshinLog.shared.spendingData = (() => {
     return normalizeSpendingData(raw);
   }
 
+  function buildSampleSpendingData() {
+    const now = new Date().toISOString();
+    return {
+      dataType: SPENDING_DATA_TYPE,
+      schemaVersion: 1,
+      fixedCounts: {
+        welkinMoon: 12,
+        gnosticHymn: 4,
+        gnosticChorus: 1,
+        firstTopUp: 1,
+      },
+      fixedUpdateTimes: {
+        welkinMoon: now,
+        gnosticHymn: now,
+        gnosticChorus: now,
+        firstTopUp: now,
+      },
+      otherItems: [
+        { id: 'sample-other-1', name: '创世结晶补充', amount: 198, primogems: 1980, updateTime: now },
+        { id: 'sample-other-2', name: '联动礼包', amount: 68, primogems: 680, updateTime: now },
+      ],
+      incentiveItems: [
+        { id: 'sample-incentive-1', name: '平台活动返利', primogems: 3280, cost: 100, updateTime: now },
+        { id: 'sample-incentive-2', name: '线下活动奖励', primogems: 1600, cost: 50, updateTime: now },
+      ],
+    };
+  }
+
   return {
+    buildSample: buildSampleSpendingData,
     SPENDING_FIXED_PURCHASES, normalizeNonNegativeNumber, normalizeFiniteNumber, normalizeCount, buildSpendingTemplateData,
     validate: validateAndNormalizeSpendingData,
-    legacyKeys: Object.freeze({ data: SPENDING_STORAGE_KEY, meta: SPENDING_STORAGE_META_KEY, baseline: SPENDING_STORAGE_BASELINE_KEY }),
   };
 })();

@@ -13,7 +13,7 @@
       core.preciousIncomeSourceInput?.addEventListener('change', editor.syncIncomeDialogFields);
       core.preciousIncomeForm?.addEventListener('submit', (event) => {
         event.preventDefault();
-        try { editor.savePreciousIncome(); core.closePreciousIncomeDialog(); core.setSyncStatus('收入记录已保存；如需保留，请导出 JSON。', 'success'); }
+        try { editor.savePreciousIncome(); core.closePreciousIncomeDialog(); core.setSyncStatus('收入记录已保存；如需保留，请导出存档。', 'success'); }
         catch (error) { const msg = error instanceof Error ? error.message : String(error); core.setSyncStatus(`保存失败：${msg}`, 'error'); alert(`保存失败：${msg}`); }
       });
 
@@ -22,7 +22,7 @@
         view.data.run(() => {
           editor.deletePreciousIncome();
           core.closePreciousIncomeDialog();
-          core.setSyncStatus('收入记录已删除；如需保留，请导出 JSON。', 'success');
+          core.setSyncStatus('收入记录已删除；如需保留，请导出存档。', 'success');
         });
       });
 
@@ -32,7 +32,7 @@
           editor.savePreciousIncome();
           editor.closeVersionPickerDialog();
           core.closePreciousIncomeDialog();
-          core.setSyncStatus('收入记录已保存；如需保留，请导出 JSON。', 'success');
+          core.setSyncStatus('收入记录已保存；如需保留，请导出存档。', 'success');
         } catch (error) { const msg = error instanceof Error ? error.message : String(error); core.setSyncStatus(`保存失败：${msg}`, 'error'); alert(`保存失败：${msg}`); }
       });
 
@@ -43,7 +43,7 @@
       core.preciousExpenseSlotInput?.addEventListener('change', () => { editor.refreshExpenseMainStatOptions(core.preciousExpenseSlotInput.value); editor.syncExpenseAmountBySelection(); });
       core.preciousExpenseForm?.addEventListener('submit', (event) => {
         event.preventDefault();
-        try { editor.savePreciousExpense(); core.closePreciousExpenseDialog(); core.setSyncStatus('支出记录已保存；如需保留，请导出 JSON。', 'success'); }
+        try { editor.savePreciousExpense(); core.closePreciousExpenseDialog(); core.setSyncStatus('支出记录已保存；如需保留，请导出存档。', 'success'); }
         catch (error) { const msg = error instanceof Error ? error.message : String(error); core.setSyncStatus(`保存失败：${msg}`, 'error'); alert(`保存失败：${msg}`); }
       });
 
@@ -52,7 +52,7 @@
         view.data.run(() => {
           editor.deletePreciousExpense();
           core.closePreciousExpenseDialog();
-          core.setSyncStatus('支出记录已删除；如需保留，请导出 JSON。', 'success');
+          core.setSyncStatus('支出记录已删除；如需保留，请导出存档。', 'success');
         });
       });
 
@@ -77,11 +77,14 @@
     view.editor.populateExpenseSlotOptions('生之花');
     view.data = GenshinLog.shared.bindModuleData(view, site, {
       dataField: 'currentPreciousData',
-      template: view.core.buildPreciousTemplateData,
-      sample: view.core.buildSamplePreciousData,
-      filename: 'precious-resources',
-      schema: 2,
       render: view.rendering.rerenderPrecious,
+      reset() {
+        view.state.preciousIncomeEditing = null;
+        view.state.preciousExpenseEditing = null;
+        view.state.activeVersionPickerTarget = null;
+        view.state.versionPickerMode = 'select';
+        view.state.draftIncomeVersionEntries = [];
+      },
     });
     app.bindEvents();
     mounted.set(root, view.data);

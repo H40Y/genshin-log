@@ -5,7 +5,7 @@ GenshinLog.precious.core = (view) => {
   const { shared } = GenshinLog;
 
   const {
-    PRECIOUS_SCHEMA_VERSION, PRECIOUS_MATERIALS, cloneData, buildPreciousTemplateData,
+    PRECIOUS_MATERIALS, cloneData, buildPreciousTemplateData,
     validate: validateAndNormalizePreciousData,
   } = shared.preciousData;
 
@@ -112,28 +112,6 @@ GenshinLog.precious.core = (view) => {
   function closePreciousIncomeDialog() { if (!preciousIncomeDialog?.open) return; preciousIncomeDialog.close(); syncBodyDialogState(); state.preciousIncomeEditing = null; state.draftIncomeVersionEntries = []; }
   function closePreciousExpenseDialog() { if (!preciousExpenseDialog?.open) return; preciousExpenseDialog.close(); syncBodyDialogState(); state.preciousExpenseEditing = null; }
 
-  function buildSamplePreciousData() {
-    const now = new Date().toISOString();
-    return validateAndNormalizePreciousData({
-      schemaVersion: PRECIOUS_SCHEMA_VERSION,
-      materials: {
-        sanctifyingUnction: {
-          versionIncomeSources: [{ key: 'extraction', label: '萃取' }, { key: 'bp', label: '纪行' }],
-          versionIncomeRecords: [
-            { id: 'sample-unction-version-extraction', sourceKey: 'extraction', note: '版本周期来源示例', updateTime: now, entries: [{ versionId: '5.5', amount: 2 }, { versionId: '5.6', amount: 2 }] },
-          ],
-          otherIncomes: [{ id: 'sample-unction-other-1', source: '其他', cycleLabel: '补发', amount: 1, note: '示例', updateTime: now }],
-          expenses: [],
-        },
-        sanctifyingEssence: {
-          versionIncomeSources: [{ key: 'nether', label: '幽境' }, { key: 'bp', label: '纪行' }],
-          versionIncomeRecords: [],
-          otherIncomes: [{ id: 'sample-essence-other-1', source: '其他', cycleLabel: '一次性获取', amount: 2, note: '', updateTime: now }],
-          expenses: [{ id: 'sample-expense-1', versionId: '5.6', amount: 2, setName: '逐影猎人', slot: '理之冠', mainStat: '暴击', note: '测试示例', updateTime: now }],
-        },
-      },
-    });
-  }
   function ensurePreciousData() { if (!state.currentPreciousData) state.currentPreciousData = buildPreciousTemplateData(); return state.currentPreciousData; }
   function getPreciousData() { return ensurePreciousData(); }
   function getPreciousMaterialData(materialKey) { return getPreciousData().materials[materialKey]; }
@@ -216,7 +194,6 @@ GenshinLog.precious.core = (view) => {
     SANCTIFYING_ESSENCE_PROGRESS_CYCLE,
     SANCTIFYING_ESSENCE_PROGRESS_STEP,
     buildPreciousTemplateData,
-    buildSamplePreciousData,
     cloneData,
     closePreciousExpenseDialog,
     closePreciousIncomeDialog,

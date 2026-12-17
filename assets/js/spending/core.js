@@ -68,33 +68,6 @@ GenshinLog.spending.core = (view) => {
     return Number.isNaN(date.getTime()) ? '—' : shared.formatLocalDate(date);
   }
 
-  function buildSampleSpendingData() {
-    const now = new Date().toISOString();
-    return validateAndNormalizeSpendingData({
-      schemaVersion: 1,
-      fixedCounts: {
-        welkinMoon: 12,
-        gnosticHymn: 4,
-        gnosticChorus: 1,
-        firstTopUp: 1,
-      },
-      fixedUpdateTimes: {
-        welkinMoon: now,
-        gnosticHymn: now,
-        gnosticChorus: now,
-        firstTopUp: now,
-      },
-      otherItems: [
-        { id: 'sample-other-1', name: '创世结晶补充', amount: 198, primogems: 1980, updateTime: now },
-        { id: 'sample-other-2', name: '联动礼包', amount: 68, primogems: 680, updateTime: now },
-      ],
-      incentiveItems: [
-        { id: 'sample-incentive-1', name: '平台活动返利', primogems: 3280, cost: 100, updateTime: now },
-        { id: 'sample-incentive-2', name: '线下活动奖励', primogems: 1600, cost: 50, updateTime: now },
-      ],
-    });
-  }
-
   function getSpendingData() {
     if (!state.currentSpendingData) state.currentSpendingData = buildSpendingTemplateData();
     return state.currentSpendingData;
@@ -132,7 +105,6 @@ GenshinLog.spending.core = (view) => {
     SPENDING_FIXED_PURCHASES,
     buildSpendingRecordId,
     buildSpendingTemplateData,
-    buildSampleSpendingData,
     escapeSpendingHtml,
     formatSignedCurrency,
     formatSignedNumber,

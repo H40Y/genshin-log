@@ -9,19 +9,9 @@ GenshinLog.wish.importExport = (view) => {
     <div class="card landing-card">
       <div class="landing-badge">抽卡记录</div>
       <h2>现在就可以开始</h2>
-      <p>你可以上传已有的抽卡记录或 UIGF 文件、下载模板开始整理，或者先加载示例数据看看页面结构。</p>
-      <div class="tools-actions landing-actions">
-        <button id="wish-empty-download-template" class="ghost-button compact-button" type="button">下载模板</button>
-        <button id="wish-empty-load-sample" class="ghost-button compact-button" type="button">加载示例数据</button>
-        <button id="empty-import-uigf" class="ghost-button compact-button" type="button">导入 UIGF</button>
-        <button id="empty-upload-data" class="primary-button compact-button" type="button">上传抽卡记录</button>
-      </div>
+      <p>使用全站工具栏导入存档、下载完整模板或加载完整示例。也可以通过本页的「导入 UIGF」从抽卡数据开始。</p>
     </div>
   `;
-    view.core.overviewSection.querySelector('#wish-empty-download-template')?.addEventListener('click', () => view.core.templateBtn?.click());
-    view.core.overviewSection.querySelector('#wish-empty-load-sample')?.addEventListener('click', () => view.core.sampleBtn?.click());
-    view.core.overviewSection.querySelector('#empty-import-uigf')?.addEventListener('click', () => view.core.uigfBtn?.click());
-    view.core.overviewSection.querySelector('#empty-upload-data')?.addEventListener('click', () => view.core.uploadBtn?.click());
     view.core.bannerSection.innerHTML = '';
     view.core.characterOverviewSection.innerHTML = '';
     view.core.historySection.innerHTML = '';

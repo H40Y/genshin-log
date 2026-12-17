@@ -1,46 +1,36 @@
 globalThis.GenshinLog = (() => {
-  const menuDocuments = new WeakMap();
-
-  function setMenuOpen(menu, open) {
-    menu.classList.toggle('is-open', open);
-    menu.querySelector('.mobile-more-trigger')?.setAttribute('aria-expanded', String(open));
-  }
-
-  function bindMobileMenu(root) {
-    const document = root.ownerDocument;
-    const menu = root.querySelector('.mobile-more-actions');
+  function bindMobileMenu(menu) {
     const trigger = menu.querySelector('.mobile-more-trigger');
-    let menus = menuDocuments.get(document);
-    if (!menus) {
-      menus = new Set();
-      const closeOutside = ({ target }) => {
-        for (const item of menus) if (!item.contains(target)) setMenuOpen(item, false);
-      };
-      document.addEventListener('pointerdown', closeOutside, true);
-      document.addEventListener('click', closeOutside, true);
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-          for (const item of menus) setMenuOpen(item, false);
-        }
-      });
-      menuDocuments.set(document, menus);
+
+    function setOpen(open) {
+      menu.classList.toggle('is-open', open);
+      trigger.setAttribute('aria-expanded', String(open));
     }
 
-    menus.add(menu);
-    setMenuOpen(menu, false);
-    // The same container query that displays the trigger determines whether it can open.
-    const triggerVisible = () => trigger.getClientRects().length > 0;
+    menu.ownerDocument.addEventListener('pointerdown', ({ target }) => {
+      if (!menu.contains(target)) setOpen(false);
+    }, true);
+    menu.addEventListener('focusout', ({ relatedTarget }) => {
+      if (!menu.contains(relatedTarget)) setOpen(false);
+    });
+    menu.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.classList.contains('is-open')) {
+        setOpen(false);
+        trigger.focus();
+      }
+    });
+
     new ResizeObserver(() => {
-      if (!triggerVisible()) setMenuOpen(menu, false);
+      if (!trigger.getClientRects().length) setOpen(false);
     }).observe(trigger);
-    trigger.addEventListener('click', () => {
-      if (!triggerVisible()) return;
-      const open = !menu.classList.contains('is-open');
-      for (const item of menus) setMenuOpen(item, item === menu && open);
-    });
+    trigger.addEventListener('click', () => setOpen(!menu.classList.contains('is-open')));
     menu.querySelector('.mobile-more-panel').addEventListener('click', (event) => {
-      if (event.target.closest('button')) setMenuOpen(menu, false);
+      if (event.target.closest('button') && menu.classList.contains('is-open')) {
+        setOpen(false);
+        trigger.focus();
+      }
     });
+    return () => setOpen(false);
   }
 
   function syncDialogScroll(document) {
@@ -103,20 +93,10 @@ globalThis.GenshinLog = (() => {
     node.dataset.type = type;
   }
 
-  function updateFileLabel(node, fileName, hasData, upload, ...exports) {
-    if (node) node.textContent = `当前数据：${fileName}`;
-    upload?.classList.toggle('is-highlighted', !hasData);
-    for (const button of exports) button?.classList.toggle('is-highlighted', hasData);
-  }
-
-  function updateDirtyIndicator(node, dirty) {
-    if (node) node.hidden = !dirty;
-  }
-
   return {
     shared: {
       bindMobileMenu, bindDialogBackdropClose, syncDialogScroll, downloadJsonFile,
-      formatLocalDate, formatExportDate, setStatus, updateFileLabel, updateDirtyIndicator,
+      formatLocalDate, formatExportDate, setStatus,
     },
     wish: {},
     precious: {},

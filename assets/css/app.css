@@ -126,9 +126,7 @@ html {
 }
 
 .sidebar.is-collapsed .sidebar-tab {
-  padding-left: 0;
-  padding-right: 0;
-  text-align: center;
+  padding-inline: 12px;
 }
 
 .viewer-shell {
@@ -148,19 +146,52 @@ html {
 }
 
 .archive-tools {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 16px 24px 0;
+  max-width: 100%;
+  text-align: right;
 }
 
 .archive-tools .tools-actions {
-  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline-start: auto;
+  justify-content: flex-end;
 }
 
-.archive-tools .sync-status {
-  margin: 0;
+.archive-tools .ghost-button.is-highlighted {
+  background: var(--accent-soft);
+}
+
+[data-genshin-view]:not([data-genshin-view="wish"]) .archive-tools #uigf-btn {
+  display: none;
+}
+
+.archive-tools .mobile-more-actions,
+.archive-tools .mobile-more-panel {
+  display: contents;
+}
+
+.archive-tools .mobile-more-trigger {
+  display: none;
+}
+
+.archive-danger {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--border);
+}
+
+.archive-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 12px;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
-  text-align: left;
+}
+
+#archive-dirty {
+  color: var(--warning);
 }
 
 .archive-warning {
@@ -170,13 +201,65 @@ html {
   line-height: 1.5;
 }
 
-.archive-warning a {
-  color: inherit;
-}
-
 @container (max-width: 760px) {
   .archive-tools {
-    padding: 12px 16px 0;
+    width: 100%;
+    text-align: left;
+  }
+
+  .archive-tools .tools-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .archive-tools .tools-actions .ghost-button {
+    min-width: 0;
+    width: 100%;
+    padding-inline: 8px;
+  }
+
+  .archive-feedback {
+    justify-content: flex-start;
+  }
+
+  .archive-tools .mobile-more-actions {
+    display: block;
+    position: relative;
+  }
+
+  .archive-tools .mobile-more-trigger {
+    display: inline-flex;
+  }
+
+  .archive-tools .mobile-more-panel {
+    display: none;
+  }
+
+  .archive-tools .is-open .mobile-more-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    display: grid;
+    gap: 8px;
+    width: min(260px, calc(100vw - 72px));
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(21, 27, 47, 0.98);
+    box-shadow: var(--shadow);
+  }
+
+  .archive-tools .mobile-more-panel .ghost-button {
+    justify-content: flex-start;
+  }
+
+  .archive-danger {
+    padding: 8px 0 0;
+    border: 0;
+    border-top: 1px solid var(--border);
   }
 }
 

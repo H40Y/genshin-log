@@ -1,10 +1,6 @@
 'use strict';
 
 GenshinLog.shared.wishData = (() => {
-  const STORAGE_KEY = 'gachaHistory.uploadedData.v1';
-  const STORAGE_META_KEY = 'gachaHistory.uploadedDataMeta.v1';
-  const STORAGE_BASELINE_KEY = 'gachaHistory.baselineData.v1';
-
   const BANNERS = [
     { key: 'standard', label: '常驻池', subtitle: '常驻 / 奔行世间', gachaType: 200 },
     { key: 'limitedCharacter', label: '限定角色池', subtitle: '活动角色祈愿', gachaType: 301 },
@@ -90,11 +86,11 @@ GenshinLog.shared.wishData = (() => {
       throw new Error('JSON 根节点必须是对象。');
     }
 
-    if (raw.dataType !== undefined && raw.dataType !== WISH_DATA_TYPE) {
+    if (raw.dataType !== WISH_DATA_TYPE) {
       throw new Error(`JSON 数据类型不匹配：抽卡记录页仅支持 dataType: ${WISH_DATA_TYPE}。`);
     }
 
-    if (Number(raw.schemaVersion) !== 4) {
+    if (raw.schemaVersion !== 4) {
       throw new Error('当前抽卡记录页仅支持 schemaVersion: 4 的 JSON。');
     }
 
@@ -119,9 +115,67 @@ GenshinLog.shared.wishData = (() => {
     };
   }
 
+  function buildSampleData() {
+    const sampleData = buildTemplateData();
+    sampleData.wishData.standard.totalPulls = 80;
+    sampleData.wishData.standard.fiveStarHistory = [
+      {
+        id: 'standard-80',
+        pullIndex: 80,
+        time: null,
+        itemName: '刻晴',
+        itemType: '角色',
+        resultType: 'off-banner',
+        capturingRadiance: null,
+        pullVersion: null,
+        source: 'manual',
+      },
+    ];
+    sampleData.wishData.limitedCharacter.totalPulls = 160;
+    sampleData.wishData.limitedCharacter.fiveStarHistory = [
+      {
+        id: 'limitedCharacter-75',
+        pullIndex: 75,
+        time: null,
+        itemName: '迪卢克',
+        itemType: '角色',
+        resultType: 'off-banner',
+        capturingRadiance: null,
+        pullVersion: { label: '5.6', group: '5.6.0' },
+        source: 'manual',
+      },
+      {
+        id: 'limitedCharacter-152',
+        pullIndex: 152,
+        time: null,
+        itemName: '爱可菲',
+        itemType: '角色',
+        resultType: 'up',
+        capturingRadiance: false,
+        pullVersion: { label: '5.6', group: '5.6.0' },
+        source: 'manual',
+      },
+    ];
+    sampleData.wishData.limitedWeapon.totalPulls = 70;
+    sampleData.wishData.limitedWeapon.fiveStarHistory = [
+      {
+        id: 'limitedWeapon-63',
+        pullIndex: 63,
+        time: null,
+        itemName: '香韵奏者',
+        itemType: '武器',
+        resultType: 'up',
+        capturingRadiance: null,
+        pullVersion: { label: '5.6', group: '5.6.0' },
+        source: 'manual',
+      },
+    ];
+    return sampleData;
+  }
+
   return {
-    BANNERS, WISH_DATA_TYPE, buildTemplateData,
+    buildSample: buildSampleData,
+    BANNERS, buildTemplateData,
     validate: validateAndNormalizeData,
-    legacyKeys: Object.freeze({ data: STORAGE_KEY, meta: STORAGE_META_KEY, baseline: STORAGE_BASELINE_KEY }),
   };
 })();

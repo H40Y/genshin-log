@@ -4,11 +4,7 @@ GenshinLog.shared.dataIO = (() => {
   const archiveType = 'genshin-log';
   const archiveVersion = 1;
   const modules = Object.freeze(['wish', 'precious', 'spending']);
-  const definitions = {
-    wish: { type: 'wish-history', label: '抽卡记录', field: 'wishData' },
-    precious: { type: 'precious-resources', label: '贵重资源', field: 'materials' },
-    spending: { type: 'spending-history', label: '氪金历史', field: 'fixedCounts' },
-  };
+  const labels = { wish: '抽卡记录', precious: '贵重资源', spending: '氪金历史' };
 
   function isObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -24,20 +20,13 @@ GenshinLog.shared.dataIO = (() => {
 
   function getModuleLabel(key) {
     if (!modules.includes(key)) throw new Error(`未知模块：${key}。`);
-    return definitions[key].label;
+    return labels[key];
   }
 
   function normalizeModule(key, raw) {
     const label = getModuleLabel(key);
     try {
-      const identified = identify(raw);
-      if (identified.kind !== 'module' || identified.key !== key) {
-        throw new Error('数据类型与目标模块不匹配。');
-      }
-      const { validate } = GenshinLog.shared[`${key}Data`];
-      const normalized = validate(raw);
-      // The existing validators allow some legacy values to be coerced. Reject numbers
-      // that JSON would silently turn into null, and detach nested values from the input.
+      const normalized = GenshinLog.shared[`${key}Data`].validate(raw);
       return JSON.parse(JSON.stringify(normalized, (_, value) => {
         if (typeof value === 'number' && !Number.isFinite(value)) {
           throw new Error('存在无法保存的数值。');
@@ -74,39 +63,13 @@ GenshinLog.shared.dataIO = (() => {
     return buildArchive(data);
   }
 
-  function identify(raw) {
-    if (!isObject(raw)) throw new Error('JSON 根节点必须是对象。');
-    const matching = modules.filter((key) => Object.hasOwn(raw, definitions[key].field));
-    const resemblesArchive = modules.some((key) => Object.hasOwn(raw, key));
-    const resemblesUigf = Object.hasOwn(raw, 'list') || Object.hasOwn(raw, 'hk4e');
-
-    if (Object.hasOwn(raw, 'dataType')) {
-      if (raw.dataType === archiveType) {
-        if (matching.length || resemblesUigf) throw new Error('完整存档的 dataType 与文件结构冲突。');
-        return { kind: 'archive' };
-      }
-      const key = modules.find((candidate) => definitions[candidate].type === raw.dataType);
-      if (!key) throw new Error(`未知的 dataType：${JSON.stringify(raw.dataType)}。`);
-      if (resemblesArchive || resemblesUigf || matching.some((candidate) => candidate !== key)) {
-        throw new Error(`${getModuleLabel(key)}的 dataType 与文件结构冲突。`);
-      }
-      return { kind: 'module', key };
-    }
-
-    if (matching.length > 1 || (matching.length && (resemblesArchive || resemblesUigf))) {
-      throw new Error('旧版 JSON 的结构存在歧义，无法唯一确定模块。');
-    }
-    if (matching.length) return { kind: 'module', key: matching[0] };
-    if (resemblesUigf) throw new Error('请通过抽卡记录的「导入 UIGF」入口审核并应用该文件。');
-    if (resemblesArchive) throw new Error(`完整存档必须声明 dataType: ${archiveType}。`);
-    throw new Error('无法从 JSON 结构识别记录模块。');
-  }
-
   function readImport(text) {
     const raw = parseJson(text);
-    const result = identify(raw);
-    if (result.kind === 'archive') return { ...result, archive: normalizeArchive(raw) };
-    return { ...result, data: normalizeModule(result.key, raw) };
+    if (isObject(raw) && !Object.hasOwn(raw, 'dataType')
+        && (Object.hasOwn(raw, 'list') || Object.hasOwn(raw, 'hk4e'))) {
+      throw new Error('请通过抽卡记录的「导入 UIGF」入口审核并应用该文件。');
+    }
+    return normalizeArchive(raw);
   }
 
   return {

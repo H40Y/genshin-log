@@ -14,7 +14,7 @@
         try {
           editor.saveOtherItem();
           editor.closeOtherItemDialog();
-          core.setSpendingSyncStatus('其他计数已保存；如需保留，请导出 JSON。', 'success');
+          core.setSpendingSyncStatus('其他计数已保存；如需保留，请导出存档。', 'success');
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           core.setSpendingSyncStatus(`保存失败：${message}`, 'error');
@@ -27,7 +27,7 @@
         view.data.run(() => {
           editor.deleteOtherItem();
           editor.closeOtherItemDialog();
-          core.setSpendingSyncStatus('其他计数已删除；如需保留，请导出 JSON。', 'success');
+          core.setSpendingSyncStatus('其他计数已删除；如需保留，请导出存档。', 'success');
         });
       });
 
@@ -39,7 +39,7 @@
         try {
           editor.saveIncentiveItem();
           editor.closeIncentiveItemDialog();
-          core.setSpendingSyncStatus('激励计数已保存；如需保留，请导出 JSON。', 'success');
+          core.setSpendingSyncStatus('激励计数已保存；如需保留，请导出存档。', 'success');
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           core.setSpendingSyncStatus(`保存失败：${message}`, 'error');
@@ -51,7 +51,7 @@
         if (!window.confirm('确定删除这条激励计数吗？')) return;
         editor.deleteIncentiveItem();
         editor.closeIncentiveItemDialog();
-        core.setSpendingSyncStatus('激励计数已删除；如需保留，请导出 JSON。', 'success');
+        core.setSpendingSyncStatus('激励计数已删除；如需保留，请导出存档。', 'success');
       });
     }
 
@@ -70,11 +70,11 @@
     const app = createApp(view);
     view.data = GenshinLog.shared.bindModuleData(view, site, {
       dataField: 'currentSpendingData',
-      template: view.core.buildSpendingTemplateData,
-      sample: view.core.buildSampleSpendingData,
-      filename: 'spending-history',
-      schema: 1,
       render: view.rendering.rerenderSpending,
+      reset() {
+        view.state.otherItemEditing = null;
+        view.state.incentiveItemEditing = null;
+      },
     });
     app.bindEvents();
     mounted.set(root, view.data);

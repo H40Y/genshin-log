@@ -18,10 +18,7 @@ GenshinLog.wish.core = (view) => {
   const syncStatus = root.querySelector('#wish-sync-status');
   const timelineTooltip = root.querySelector('#timeline-tooltip');
   const uigfInput = root.querySelector('#uigf-input');
-  const uploadBtn = root.querySelector('#upload-btn');
   const uigfBtn = root.querySelector('#uigf-btn');
-  const templateBtn = root.querySelector('#template-btn');
-  const sampleBtn = root.querySelector('#sample-btn');
   const editDialog = root.querySelector('#edit-dialog');
   const editForm = root.querySelector('#edit-form');
   const editCancelMobileBtn = root.querySelector('#edit-cancel-mobile');
@@ -251,10 +248,8 @@ GenshinLog.wish.core = (view) => {
     pct,
     renderNameWithBadges,
     rerender,
-    sampleBtn,
     setSyncStatus,
     shouldShowCapturingRadiance,
-    templateBtn,
     timelineSection,
     timelineTooltip,
     totalPullsCancelMobileBtn,
@@ -269,7 +264,6 @@ GenshinLog.wish.core = (view) => {
     uigfReviewContent,
     uigfReviewDialog,
     uigfReviewForm,
-    uploadBtn,
     validateAndNormalizeData,
   };
 };
