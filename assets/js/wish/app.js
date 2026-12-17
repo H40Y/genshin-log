@@ -2,7 +2,7 @@
 
 (() => {
   function createApp(view) {
-    const { root, state, core, timeline, editor, importExport } = view;
+    const { root, state, core, editor, importExport } = view;
     const { shared } = GenshinLog;
 
     function bindEvents() {
@@ -104,9 +104,6 @@
           alert(`应用失败：${msg}`);
         }
       });
-
-      root.closest('.viewer-shell').addEventListener('scroll', timeline.hideTimelineTooltip, { passive: true });
-      window.addEventListener('resize', timeline.hideTimelineTooltip);
     }
 
     function applyPendingUigfReview() {

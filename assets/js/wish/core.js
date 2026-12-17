@@ -44,11 +44,6 @@ GenshinLog.wish.core = (view) => {
   };
 
   const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
-  const AVERAGE_UP_DEFAULT_VISIBLE_POINTS = 10;
-  const AVERAGE_UP_MIN_VISIBLE_POINTS = 5;
-  const CHARACTER_AVERAGE_UP_EXPECTED_VALUE = 93.45;
-  const AVERAGE_UP_AXIS_PADDING = 20;
-  const AVERAGE_UP_RANGE_EPSILON = 0.000001;
   const STANDARD_CHARACTER_NAMES = new Set(['迪卢克', '琴', '七七', '刻晴', '莫娜', '提纳里', '迪希雅', '梦见月瑞希']);
   const STANDARD_WEAPON_NAMES = new Set(['风鹰剑', '天空之刃', '狼的末路', '天空之傲', '和璞鸢', '天空之脊', '四风原典', '天空之卷', '阿莫斯之弓', '天空之翼']);
 
@@ -211,6 +206,7 @@ GenshinLog.wish.core = (view) => {
 
   function rerender() {
     if (!state.currentData) {
+      view.timeline.clear();
       view.importExport.renderEmptyState();
       return;
     }
@@ -223,13 +219,8 @@ GenshinLog.wish.core = (view) => {
   }
 
   return {
-    AVERAGE_UP_AXIS_PADDING,
-    AVERAGE_UP_DEFAULT_VISIBLE_POINTS,
-    AVERAGE_UP_MIN_VISIBLE_POINTS,
-    AVERAGE_UP_RANGE_EPSILON,
     BANNERS,
     BANNER_KEY_BY_GACHA_TYPE,
-    CHARACTER_AVERAGE_UP_EXPECTED_VALUE,
     PAGE_SIZE_OPTIONS,
     STANDARD_CHARACTER_NAMES,
     average,

@@ -23,7 +23,6 @@ GenshinLog.wish.importExport = (view) => {
     view.core.overviewSection.querySelector('#empty-import-uigf')?.addEventListener('click', () => view.core.uigfBtn?.click());
     view.core.overviewSection.querySelector('#empty-upload-data')?.addEventListener('click', () => view.core.uploadBtn?.click());
     view.core.bannerSection.innerHTML = '';
-    view.core.timelineSection.innerHTML = '';
     view.core.characterOverviewSection.innerHTML = '';
     view.core.historySection.innerHTML = '';
   }
