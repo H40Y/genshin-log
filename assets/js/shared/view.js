@@ -1,5 +1,4 @@
 globalThis.GenshinLog = (() => {
-  const mobileBreakpoint = '(max-width: 760px)';
   const menuDocuments = new WeakMap();
 
   function setMenuOpen(menu, open) {
@@ -7,46 +6,41 @@ globalThis.GenshinLog = (() => {
     menu.querySelector('.mobile-more-trigger')?.setAttribute('aria-expanded', String(open));
   }
 
-  function bindMobileMenu(root, { mobileExport, exportButton } = {}) {
+  function bindMobileMenu(root) {
     const document = root.ownerDocument;
     const menu = root.querySelector('.mobile-more-actions');
-    let controls = menuDocuments.get(document);
-    if (!controls) {
-      const media = document.defaultView.matchMedia(mobileBreakpoint);
-      const menus = new Set();
+    const trigger = menu.querySelector('.mobile-more-trigger');
+    let menus = menuDocuments.get(document);
+    if (!menus) {
+      menus = new Set();
       const closeOutside = ({ target }) => {
-        if (media.matches) {
-          for (const item of menus) if (!item.contains(target)) setMenuOpen(item, false);
-        }
+        for (const item of menus) if (!item.contains(target)) setMenuOpen(item, false);
       };
-      media.addEventListener('change', () => {
-        for (const item of menus) setMenuOpen(item, !media.matches);
-      });
       document.addEventListener('pointerdown', closeOutside, true);
       document.addEventListener('click', closeOutside, true);
       document.addEventListener('keydown', (event) => {
-        if (media.matches && event.key === 'Escape') {
+        if (event.key === 'Escape') {
           for (const item of menus) setMenuOpen(item, false);
         }
       });
-      controls = { media, menus };
-      menuDocuments.set(document, controls);
+      menuDocuments.set(document, menus);
     }
 
-    const { media, menus } = controls;
     menus.add(menu);
-    setMenuOpen(menu, !media.matches);
-    menu.querySelector('.mobile-more-trigger')?.addEventListener('click', () => {
-      if (!media.matches) return;
+    setMenuOpen(menu, false);
+    // The same container query that displays the trigger determines whether it can open.
+    const triggerVisible = () => trigger.getClientRects().length > 0;
+    new ResizeObserver(() => {
+      if (!triggerVisible()) setMenuOpen(menu, false);
+    }).observe(trigger);
+    trigger.addEventListener('click', () => {
+      if (!triggerVisible()) return;
       const open = !menu.classList.contains('is-open');
       for (const item of menus) setMenuOpen(item, item === menu && open);
     });
-    menu.querySelectorAll('.mobile-more-panel button').forEach((button) => {
-      button.addEventListener('click', () => {
-        if (media.matches) setMenuOpen(menu, false);
-      });
+    menu.querySelector('.mobile-more-panel').addEventListener('click', (event) => {
+      if (event.target.closest('button')) setMenuOpen(menu, false);
     });
-    mobileExport?.addEventListener('click', () => exportButton?.click());
   }
 
   function syncDialogScroll(document) {
@@ -83,10 +77,13 @@ globalThis.GenshinLog = (() => {
     const anchor = document.createElement('a');
     anchor.href = url;
     anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
+    try {
+      document.body.appendChild(anchor);
+      anchor.click();
+    } finally {
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    }
   }
 
   function formatLocalDate(date, { shortYear = false, separator = '-' } = {}) {

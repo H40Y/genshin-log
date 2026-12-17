@@ -109,7 +109,14 @@ GenshinLog.spending.rendering = (view) => {
       </div>`;
 
     card.querySelectorAll('[data-fixed-count]').forEach((input) => {
-      input.addEventListener('change', () => view.editor.updateFixedPurchaseCount(input.dataset.fixedCount, input.value));
+      input.addEventListener('change', () => view.data.run(() => {
+        try {
+          view.editor.updateFixedPurchaseCount(input.dataset.fixedCount, input.value);
+        } catch (error) {
+          input.value = view.core.getSpendingData().fixedCounts[input.dataset.fixedCount];
+          throw error;
+        }
+      }));
     });
     return card;
   }

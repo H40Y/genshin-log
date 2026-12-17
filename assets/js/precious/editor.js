@@ -259,7 +259,8 @@ GenshinLog.precious.editor = (view) => {
         const previous = list[index]; list.splice(index, 1, { ...previous, ...input });
       }
     }
-    state.preciousDirty = true; view.core.persistPreciousSnapshot(); view.rendering.rerenderPrecious(); view.core.updateDirtyIndicator();
+    view.data.saveEdit(state.currentPreciousData);
+    view.rendering.rerenderPrecious();
   }
   function deletePreciousIncome() {
     if (!state.preciousIncomeEditing) return;
@@ -268,7 +269,8 @@ GenshinLog.precious.editor = (view) => {
     } else {
       const list = view.core.getPreciousMaterialData(state.preciousIncomeEditing.materialKey).otherIncomes; const index = list.findIndex((item) => item.id === state.preciousIncomeEditing.recordId); if (index >= 0) list.splice(index, 1);
     }
-    state.preciousDirty = true; view.core.persistPreciousSnapshot(); view.rendering.rerenderPrecious(); view.core.updateDirtyIndicator();
+    view.data.saveEdit(state.currentPreciousData);
+    view.rendering.rerenderPrecious();
   }
   function openCreatePreciousExpenseDialog(defaultMaterialKey = 'sanctifyingUnction') {
     state.preciousExpenseEditing = { mode: 'create', materialKey: defaultMaterialKey, recordId: null };
@@ -314,11 +316,13 @@ GenshinLog.precious.editor = (view) => {
       expenseSetOptions.sort((a, b) => a.localeCompare(b, 'zh-CN'));
       view.core.getPreciousMaterialData(input.materialKey).expenseSetOptions = expenseSetOptions;
     }
-    state.preciousDirty = true; view.core.persistPreciousSnapshot(); view.rendering.rerenderPrecious(); view.core.updateDirtyIndicator();
+    view.data.saveEdit(state.currentPreciousData);
+    view.rendering.rerenderPrecious();
   }
   function deletePreciousExpense() {
     const list = view.core.getPreciousMaterialData(state.preciousExpenseEditing.materialKey).expenses; const index = list.findIndex((item) => item.id === state.preciousExpenseEditing.recordId); if (index >= 0) list.splice(index, 1);
-    state.preciousDirty = true; view.core.persistPreciousSnapshot(); view.rendering.rerenderPrecious(); view.core.updateDirtyIndicator();
+    view.data.saveEdit(state.currentPreciousData);
+    view.rendering.rerenderPrecious();
   }
 
   return {

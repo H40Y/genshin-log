@@ -7,20 +7,10 @@ GenshinLog.spending.core = (view) => {
   const {
     SPENDING_FIXED_PURCHASES, normalizeNonNegativeNumber, normalizeFiniteNumber, normalizeCount, buildSpendingTemplateData,
     validate: validateAndNormalizeSpendingData,
-    legacyKeys: { data: SPENDING_STORAGE_KEY, meta: SPENDING_STORAGE_META_KEY, baseline: SPENDING_STORAGE_BASELINE_KEY },
   } = shared.spendingData;
 
   const spendingSection = root.querySelector('#spending-section');
   const syncStatus = root.querySelector('#spending-sync-status');
-  const uploadInput = root.querySelector('#spending-upload-input');
-  const uploadTrigger = root.querySelector('#spending-upload-trigger');
-  const downloadTemplateTrigger = root.querySelector('#spending-download-template');
-  const downloadCurrentTrigger = root.querySelector('#spending-download-current');
-  const mobileDownloadCurrentTrigger = root.querySelector('#spending-mobile-download-current');
-  const loadSampleTrigger = root.querySelector('#spending-load-sample');
-  const clearLocalDataTrigger = root.querySelector('#spending-clear-local-data');
-  const currentFileLabel = root.querySelector('#spending-current-file-label');
-  const dirtyIndicator = root.querySelector('#spending-dirty-indicator');
 
   const otherItemDialog = root.querySelector('#other-item-dialog');
   const otherItemForm = root.querySelector('#other-item-form');
@@ -38,17 +28,9 @@ GenshinLog.spending.core = (view) => {
   const incentiveItemCostInput = root.querySelector('#incentive-item-cost-input');
   const incentiveItemDeleteButton = root.querySelector('#incentive-item-delete');
 
-  state.storageAvailable = true;
   state.currentSpendingData = null;
-  state.baselineSpendingData = null;
-  state.currentSpendingFileName = '未加载';
-  state.spendingDirty = false;
   state.otherItemEditing = null;
   state.incentiveItemEditing = null;
-
-  function cloneSpendingData(data) {
-    return JSON.parse(JSON.stringify(data));
-  }
 
   function escapeSpendingHtml(value) {
     return String(value ?? '')
@@ -84,17 +66,6 @@ GenshinLog.spending.core = (view) => {
     if (!value) return '—';
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? '—' : shared.formatLocalDate(date);
-  }
-
-  function parseSpendingJsonText(text) {
-    try {
-      return JSON.parse(text);
-    } catch (error) {
-      if (error instanceof SyntaxError) {
-        throw new Error('JSON 格式错误，请检查逗号、引号和括号是否完整。');
-      }
-      throw error;
-    }
   }
 
   function buildSampleSpendingData() {
@@ -153,123 +124,15 @@ GenshinLog.spending.core = (view) => {
     shared.setStatus(syncStatus, message, type);
   }
 
-  function updateSpendingCurrentFileLabel() {
-    shared.updateFileLabel(currentFileLabel, state.currentSpendingFileName, Boolean(state.baselineSpendingData), uploadTrigger, downloadCurrentTrigger, mobileDownloadCurrentTrigger);
-  }
-
-  function updateSpendingDirtyIndicator() {
-    shared.updateDirtyIndicator(dirtyIndicator, state.spendingDirty);
-  }
-
-  function checkSpendingStorageAvailability() {
-    try {
-      const key = '__gacha_history_spending_storage_test__';
-      localStorage.setItem(key, '1');
-      localStorage.removeItem(key);
-      state.storageAvailable = true;
-    } catch {
-      state.storageAvailable = false;
-    }
-  }
-
-  function persistSpendingSnapshot() {
-    if (!state.storageAvailable || !state.currentSpendingData) return;
-    localStorage.setItem(SPENDING_STORAGE_KEY, JSON.stringify(state.currentSpendingData));
-    localStorage.setItem(SPENDING_STORAGE_META_KEY, JSON.stringify({
-      isDirty: state.spendingDirty,
-      fileName: state.currentSpendingFileName,
-    }));
-  }
-
-  function persistSpendingBaseline() {
-    if (state.storageAvailable && state.baselineSpendingData) {
-      localStorage.setItem(SPENDING_STORAGE_BASELINE_KEY, JSON.stringify(state.baselineSpendingData));
-    }
-  }
-
-  function loadStoredSpendingData() {
-    if (!state.storageAvailable) return null;
-    const raw = localStorage.getItem(SPENDING_STORAGE_KEY);
-    return raw ? validateAndNormalizeSpendingData(JSON.parse(raw)) : null;
-  }
-
-  function loadStoredSpendingBaseline() {
-    if (!state.storageAvailable) return null;
-    const raw = localStorage.getItem(SPENDING_STORAGE_BASELINE_KEY);
-    return raw ? validateAndNormalizeSpendingData(JSON.parse(raw)) : null;
-  }
-
-  function loadStoredSpendingMeta() {
-    if (!state.storageAvailable) return null;
-    const raw = localStorage.getItem(SPENDING_STORAGE_META_KEY);
-    return raw ? JSON.parse(raw) : null;
-  }
-
-  function clearSpendingStorage() {
-    if (!state.storageAvailable) return;
-    localStorage.removeItem(SPENDING_STORAGE_KEY);
-    localStorage.removeItem(SPENDING_STORAGE_META_KEY);
-    localStorage.removeItem(SPENDING_STORAGE_BASELINE_KEY);
-  }
-
   function markSpendingChanged() {
-    state.spendingDirty = true;
-    persistSpendingSnapshot();
-    updateSpendingDirtyIndicator();
-  }
-
-  function handleSpendingTemplateDownload() {
-    shared.downloadJsonFile(root.ownerDocument, buildSpendingTemplateData(), 'spending-history.schema-v1.template.json');
-    setSpendingSyncStatus('模板已下载。', 'success');
-  }
-
-  function handleSpendingExport() {
-    shared.downloadJsonFile(root.ownerDocument, cloneSpendingData(getSpendingData()), `spending-history.${shared.formatExportDate()}.json`);
-    state.baselineSpendingData = cloneSpendingData(getSpendingData());
-    state.currentSpendingFileName = '最近导出的数据';
-    state.spendingDirty = false;
-    persistSpendingBaseline();
-    persistSpendingSnapshot();
-    updateSpendingCurrentFileLabel();
-    updateSpendingDirtyIndicator();
-    setSpendingSyncStatus('导出完成。', 'success');
-  }
-
-  function handleSpendingClearLocalData() {
-    if (!window.confirm('确定清空当前氪金历史页的本地数据吗？这不会删除你已经导出的 JSON 文件。')) return;
-    state.currentSpendingData = buildSpendingTemplateData();
-    state.baselineSpendingData = null;
-    state.currentSpendingFileName = '未加载';
-    state.spendingDirty = false;
-    clearSpendingStorage();
-    view.rendering.rerenderSpending();
-    updateSpendingCurrentFileLabel();
-    updateSpendingDirtyIndicator();
-    setSpendingSyncStatus('已清空氪金历史页本地数据。', 'success');
-  }
-
-  function handleSpendingLoadSample() {
-    state.currentSpendingData = buildSampleSpendingData();
-    state.baselineSpendingData = cloneSpendingData(state.currentSpendingData);
-    state.currentSpendingFileName = '内置示例数据';
-    state.spendingDirty = false;
-    persistSpendingBaseline();
-    persistSpendingSnapshot();
-    view.rendering.rerenderSpending();
-    updateSpendingCurrentFileLabel();
-    updateSpendingDirtyIndicator();
-    setSpendingSyncStatus('已加载示例数据。', 'success');
+    view.data.saveEdit(state.currentSpendingData);
   }
 
   return {
     SPENDING_FIXED_PURCHASES,
     buildSpendingRecordId,
     buildSpendingTemplateData,
-    checkSpendingStorageAvailability,
-    clearLocalDataTrigger,
-    cloneSpendingData,
-    downloadCurrentTrigger,
-    downloadTemplateTrigger,
+    buildSampleSpendingData,
     escapeSpendingHtml,
     formatSignedCurrency,
     formatSignedNumber,
@@ -277,10 +140,6 @@ GenshinLog.spending.core = (view) => {
     formatSpendingNumber,
     formatSpendingUpdateTime,
     getSpendingData,
-    handleSpendingClearLocalData,
-    handleSpendingExport,
-    handleSpendingLoadSample,
-    handleSpendingTemplateDownload,
     incentiveItemCostInput,
     incentiveItemDeleteButton,
     incentiveItemDialog,
@@ -288,12 +147,7 @@ GenshinLog.spending.core = (view) => {
     incentiveItemForm,
     incentiveItemNameInput,
     incentiveItemPrimogemsInput,
-    loadSampleTrigger,
-    loadStoredSpendingBaseline,
-    loadStoredSpendingData,
-    loadStoredSpendingMeta,
     markSpendingChanged,
-    mobileDownloadCurrentTrigger,
     normalizeCount,
     otherItemAmountInput,
     otherItemDeleteButton,
@@ -302,16 +156,9 @@ GenshinLog.spending.core = (view) => {
     otherItemForm,
     otherItemNameInput,
     otherItemPrimogemsInput,
-    parseSpendingJsonText,
-    persistSpendingBaseline,
-    persistSpendingSnapshot,
     setSpendingSyncStatus,
     spendingSection,
     summarizeSpending,
-    updateSpendingCurrentFileLabel,
-    updateSpendingDirtyIndicator,
-    uploadInput,
-    uploadTrigger,
     validateAndNormalizeSpendingData,
   };
 };

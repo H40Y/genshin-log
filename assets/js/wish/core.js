@@ -5,9 +5,8 @@ GenshinLog.wish.core = (view) => {
   const { shared } = GenshinLog;
 
   const {
-    BANNERS, WISH_DATA_TYPE,
+    BANNERS,
     validate: validateAndNormalizeData,
-    legacyKeys: { data: STORAGE_KEY, meta: STORAGE_META_KEY, baseline: STORAGE_BASELINE_KEY },
   } = shared.wishData;
 
   const overviewSection = root.querySelector('#overview-section');
@@ -18,16 +17,11 @@ GenshinLog.wish.core = (view) => {
   const historySection = root.querySelector('#history-section');
   const syncStatus = root.querySelector('#wish-sync-status');
   const timelineTooltip = root.querySelector('#timeline-tooltip');
-  const uploadInput = root.querySelector('#wish-upload-input');
   const uigfInput = root.querySelector('#uigf-input');
   const uploadBtn = root.querySelector('#upload-btn');
   const uigfBtn = root.querySelector('#uigf-btn');
   const templateBtn = root.querySelector('#template-btn');
-  const exportBtn = root.querySelector('#export-btn');
-  const resetBtn = root.querySelector('#reset-btn');
   const sampleBtn = root.querySelector('#sample-btn');
-  const currentFileLabel = root.querySelector('#wish-current-file-label');
-  const dirtyIndicator = root.querySelector('#wish-dirty-indicator');
   const editDialog = root.querySelector('#edit-dialog');
   const editForm = root.querySelector('#edit-form');
   const editCancelMobileBtn = root.querySelector('#edit-cancel-mobile');
@@ -58,16 +52,12 @@ GenshinLog.wish.core = (view) => {
   const STANDARD_CHARACTER_NAMES = new Set(['迪卢克', '琴', '七七', '刻晴', '莫娜', '提纳里', '迪希雅', '梦见月瑞希']);
   const STANDARD_WEAPON_NAMES = new Set(['风鹰剑', '天空之刃', '狼的末路', '天空之傲', '和璞鸢', '天空之脊', '四风原典', '天空之卷', '阿莫斯之弓', '天空之翼']);
 
-  state.storageAvailable = true;
   state.currentData = null;
-  state.baselineData = null;
-  state.currentFileName = '未加载';
   state.currentEditing = null;
   state.currentTotalPullsEditing = null;
   state.pendingUigfReview = null;
   state.pageSize = 10;
   state.currentPages = Object.fromEntries(BANNERS.map((banner) => [banner.key, 1]));
-  state.isDirty = false;
 
   function fmt(n) {
     return new Intl.NumberFormat('zh-CN').format(n ?? 0);
@@ -162,19 +152,6 @@ GenshinLog.wish.core = (view) => {
     shared.setStatus(syncStatus, message, type);
   }
 
-  function updateCurrentFileLabel() {
-    shared.updateFileLabel(currentFileLabel, state.currentFileName, Boolean(state.currentData), uploadBtn, exportBtn);
-  }
-
-  function updateDirtyIndicator() {
-    shared.updateDirtyIndicator(dirtyIndicator, state.isDirty);
-  }
-
-  function setDirty(nextDirty) {
-    state.isDirty = Boolean(nextDirty);
-    updateDirtyIndicator();
-  }
-
   function isStandardBanner(bannerKey) {
     return bannerKey === 'standard';
   }
@@ -224,86 +201,12 @@ GenshinLog.wish.core = (view) => {
     return `<div class="name-cell"><span>${item.itemName}</span>${badges}</div>`;
   }
 
-  function checkStorageAvailability() {
-    try {
-      const key = '__gacha_history_storage_test__';
-      localStorage.setItem(key, '1');
-      localStorage.removeItem(key);
-      state.storageAvailable = true;
-    } catch {
-      state.storageAvailable = false;
-    }
-  }
-
   function cloneData(data) {
     return JSON.parse(JSON.stringify(data));
   }
 
-  function persistCurrentData(meta = {}) {
-    if (!state.currentData || !state.storageAvailable) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.currentData));
-    localStorage.setItem(STORAGE_META_KEY, JSON.stringify(meta));
-  }
-
-  function persistBaselineData() {
-    if (!state.baselineData || !state.storageAvailable) return;
-    localStorage.setItem(STORAGE_BASELINE_KEY, JSON.stringify(state.baselineData));
-  }
-
-  function clearPersistedData() {
-    if (!state.storageAvailable) return;
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(STORAGE_META_KEY);
-    localStorage.removeItem(STORAGE_BASELINE_KEY);
-  }
-
-  function loadStoredData() {
-    if (!state.storageAvailable) return null;
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    try {
-      const parsed = JSON.parse(raw);
-      return validateAndNormalizeData(parsed);
-    } catch (error) {
-      clearPersistedData();
-      throw error;
-    }
-  }
-
-  function loadStoredBaselineData() {
-    if (!state.storageAvailable) return null;
-    const raw = localStorage.getItem(STORAGE_BASELINE_KEY);
-    if (!raw) return null;
-    try {
-      const parsed = JSON.parse(raw);
-      return validateAndNormalizeData(parsed);
-    } catch {
-      return null;
-    }
-  }
-
-  function loadStoredMeta() {
-    if (!state.storageAvailable) return null;
-    const raw = localStorage.getItem(STORAGE_META_KEY);
-    if (!raw) return null;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
-  }
-
-  function persistSnapshot() {
-    persistCurrentData({
-      fileName: state.currentFileName,
-      importedAt: new Date().toISOString(),
-      isDirty: state.isDirty,
-    });
-  }
-
   function markEdited() {
-    setDirty(true);
-    persistSnapshot();
+    view.data.saveEdit(state.currentData);
   }
 
   function rerender() {
@@ -329,13 +232,10 @@ GenshinLog.wish.core = (view) => {
     CHARACTER_AVERAGE_UP_EXPECTED_VALUE,
     PAGE_SIZE_OPTIONS,
     STANDARD_CHARACTER_NAMES,
-    WISH_DATA_TYPE,
     average,
     bannerSection,
     characterOverviewSection,
     characterPullDialog,
-    checkStorageAvailability,
-    clearPersistedData,
     cloneData,
     compareVersionGroup,
     createMetaBox,
@@ -344,7 +244,6 @@ GenshinLog.wish.core = (view) => {
     editDialog,
     editForm,
     escapeHtml,
-    exportBtn,
     fmt,
     getFiveStarRate,
     getIntervals,
@@ -355,20 +254,13 @@ GenshinLog.wish.core = (view) => {
     isLimitedBanner,
     isStandardBanner,
     isWeaponBanner,
-    loadStoredBaselineData,
-    loadStoredData,
-    loadStoredMeta,
     makeStatCard,
     markEdited,
     overviewSection,
     pct,
-    persistBaselineData,
-    persistSnapshot,
     renderNameWithBadges,
     rerender,
-    resetBtn,
     sampleBtn,
-    setDirty,
     setSyncStatus,
     shouldShowCapturingRadiance,
     templateBtn,
@@ -386,9 +278,7 @@ GenshinLog.wish.core = (view) => {
     uigfReviewContent,
     uigfReviewDialog,
     uigfReviewForm,
-    updateCurrentFileLabel,
     uploadBtn,
-    uploadInput,
     validateAndNormalizeData,
   };
 };

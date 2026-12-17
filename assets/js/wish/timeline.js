@@ -2,6 +2,9 @@
 
 GenshinLog.wish.timeline = (view) => {
   const { root, state } = view;
+  const observedTracks = new WeakSet();
+  const savedTrackScroll = new Map();
+  let pendingStabilization = null;
 
   function formatTimelineVersionLabel(pullVersion) {
     if (!pullVersion?.label) return '未标注版本';
@@ -712,15 +715,26 @@ GenshinLog.wish.timeline = (view) => {
       }));
     };
 
+    let initialized = false;
+    let resizeFrame = 0;
     const resizeObserver = new ResizeObserver(() => {
       if (!root.contains(viewport)) {
         resizeObserver.disconnect();
         return;
       }
-      clampAverageUpRange(state, getMinRange(), maxRange);
-      renderMainChart();
-      renderNavigatorChart();
-      syncAverageUpNavigator(thumb, state);
+      if (root.hidden || resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        if (root.hidden || !root.contains(viewport) || !viewport.clientWidth || !navigator.clientWidth) return;
+        if (!initialized) {
+          resetAverageUpInitialRange();
+          initialized = true;
+        }
+        clampAverageUpRange(state, getMinRange(), maxRange);
+        renderMainChart();
+        renderNavigatorChart();
+        syncAverageUpNavigator(thumb, state);
+      });
     });
     resizeObserver.observe(viewport);
     resizeObserver.observe(navigator);
@@ -791,11 +805,6 @@ GenshinLog.wish.timeline = (view) => {
       moveRangeTo(ratioFromClientX(event.clientX));
     });
 
-    requestAnimationFrame(() => {
-      resetAverageUpInitialRange();
-      renderNavigatorChart();
-      applyAverageUpRange(viewport, thumb, state, getMinRange(), maxRange, renderMainChart);
-    });
     track.append(header, viewport, navigator);
     return track;
   }
@@ -831,16 +840,19 @@ GenshinLog.wish.timeline = (view) => {
   }
 
   function keepTimelineTrackAtLatest(content) {
+    if (observedTracks.has(content)) return;
+    observedTracks.add(content);
     const endThreshold = 2;
     let shouldStickToEnd = true;
 
     const getMaxScrollLeft = () => Math.max(0, content.scrollWidth - content.clientWidth);
     const scrollToEnd = () => {
-      if (!shouldStickToEnd) return;
+      if (root.hidden || !root.contains(content) || !shouldStickToEnd) return;
       content.scrollLeft = getMaxScrollLeft();
     };
 
     content.addEventListener('scroll', () => {
+      if (root.hidden) return;
       shouldStickToEnd = getMaxScrollLeft() - content.scrollLeft <= endThreshold;
     }, { passive: true });
 
@@ -860,9 +872,15 @@ GenshinLog.wish.timeline = (view) => {
   function stabilizeTimelineRender() {
     const blocks = view.core.timelineSection.querySelectorAll('.timeline-version-block');
     const trackContents = view.core.timelineSection.querySelectorAll('.timeline-track-content');
-    if (!blocks.length) return;
+    const firstBlock = blocks[0];
+    if (!firstBlock || pendingStabilization === firstBlock) return;
+    pendingStabilization = firstBlock;
 
     requestAnimationFrame(() => {
+      if (root.hidden || !root.contains(firstBlock)) {
+        if (pendingStabilization === firstBlock) pendingStabilization = null;
+        return;
+      }
       blocks.forEach((block) => {
         void block.getBoundingClientRect();
         block.style.transform = 'translateZ(0)';
@@ -872,9 +890,26 @@ GenshinLog.wish.timeline = (view) => {
         blocks.forEach((block) => {
           block.style.transform = '';
         });
-        trackContents.forEach(keepTimelineTrackAtLatest);
+        if (!root.hidden && root.contains(firstBlock)) trackContents.forEach(keepTimelineTrackAtLatest);
+        if (pendingStabilization === firstBlock) pendingStabilization = null;
       });
     });
+  }
+
+  function hide() {
+    hideTimelineTooltip();
+    for (const track of view.core.timelineSection.querySelectorAll('.timeline-track-content')) {
+      savedTrackScroll.set(track, track.scrollLeft);
+    }
+  }
+
+  function show() {
+    for (const [track, position] of savedTrackScroll) {
+      if (root.contains(track)) track.scrollLeft = position;
+    }
+    savedTrackScroll.clear();
+    const track = view.core.timelineSection.querySelector('.timeline-track-content');
+    if (track && !observedTracks.has(track)) stabilizeTimelineRender();
   }
 
   function renderTimeline(data) {
@@ -925,7 +960,9 @@ GenshinLog.wish.timeline = (view) => {
     getAverageUpPointRatio,
     getAverageUpVisiblePoints,
     getUpEvents,
+    hide,
     hideTimelineTooltip,
     renderTimeline,
+    show,
   };
 };

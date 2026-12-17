@@ -2,6 +2,7 @@
 
 GenshinLog.wish.importExport = (view) => {
   const { state } = view;
+  const { buildTemplateData } = GenshinLog.shared.wishData;
 
   function renderEmptyState() {
     view.core.overviewSection.innerHTML = `
@@ -25,54 +26,6 @@ GenshinLog.wish.importExport = (view) => {
     view.core.timelineSection.innerHTML = '';
     view.core.characterOverviewSection.innerHTML = '';
     view.core.historySection.innerHTML = '';
-  }
-
-  function buildTemplateData() {
-    return {
-      dataType: view.core.WISH_DATA_TYPE,
-      schemaVersion: 4,
-      wishData: {
-        standard: {
-          totalPulls: 0,
-          fiveStarHistory: [],
-          fourStarPullIndices: {
-            character: [],
-            weapon: [],
-          },
-        },
-        limitedCharacter: {
-          totalPulls: 0,
-          fiveStarHistory: [],
-          fourStarPullIndices: {
-            character: [],
-            weapon: [],
-          },
-        },
-        limitedWeapon: {
-          totalPulls: 0,
-          fiveStarHistory: [],
-          fourStarPullIndices: {
-            character: [],
-            weapon: [],
-          },
-        },
-      },
-    };
-  }
-
-  async function importFromFile(file) {
-    const text = await file.text();
-    const payload = JSON.parse(text);
-    const normalized = view.core.validateAndNormalizeData(payload);
-    state.currentData = normalized;
-    state.baselineData = view.core.cloneData(normalized);
-    state.currentFileName = file.name;
-    state.currentPages = Object.fromEntries(view.core.BANNERS.map((banner) => [banner.key, 1]));
-    view.core.setDirty(false);
-    view.core.persistBaselineData();
-    view.core.persistSnapshot();
-    view.core.updateCurrentFileLabel();
-    view.core.rerender();
   }
 
   function getBannerRows(uigfList, gachaType, offset = 0) {
@@ -607,7 +560,6 @@ GenshinLog.wish.importExport = (view) => {
     buildDiff,
     buildTemplateData,
     getPullVersionByTime,
-    importFromFile,
     renderEmptyState,
     renderUigfReviewPanel,
     renderVersionPhaseOptions,

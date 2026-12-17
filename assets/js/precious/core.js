@@ -5,22 +5,12 @@ GenshinLog.precious.core = (view) => {
   const { shared } = GenshinLog;
 
   const {
-    PRECIOUS_DATA_TYPE, PRECIOUS_SCHEMA_VERSION, PRECIOUS_MATERIALS, cloneData, buildPreciousTemplateData,
+    PRECIOUS_SCHEMA_VERSION, PRECIOUS_MATERIALS, cloneData, buildPreciousTemplateData,
     validate: validateAndNormalizePreciousData,
-    legacyKeys: { data: PRECIOUS_STORAGE_KEY, meta: PRECIOUS_STORAGE_META_KEY, baseline: PRECIOUS_STORAGE_BASELINE_KEY },
   } = shared.preciousData;
 
   const preciousSection = root.querySelector('#precious-section');
   const syncStatus = root.querySelector('#precious-sync-status');
-  const uploadInput = root.querySelector('#precious-upload-input');
-  const uploadTrigger = root.querySelector('#precious-upload-trigger');
-  const downloadTemplateTrigger = root.querySelector('#precious-download-template');
-  const downloadCurrentTrigger = root.querySelector('#precious-download-current');
-  const mobileDownloadCurrentTrigger = root.querySelector('#precious-mobile-download-current');
-  const loadSampleTrigger = root.querySelector('#precious-load-sample');
-  const clearLocalDataTrigger = root.querySelector('#precious-clear-local-data');
-  const currentFileLabel = root.querySelector('#precious-current-file-label');
-  const dirtyIndicator = root.querySelector('#precious-dirty-indicator');
   const preciousIncomeDialog = root.querySelector('#precious-income-dialog');
   const preciousIncomeForm = root.querySelector('#precious-income-form');
   const preciousIncomeDeleteBtn = root.querySelector('#precious-income-delete');
@@ -77,11 +67,7 @@ GenshinLog.precious.core = (view) => {
     oracle: '谕告重塑',
   };
 
-  state.storageAvailable = true;
   state.currentPreciousData = null;
-  state.baselinePreciousData = null;
-  state.currentPreciousFileName = '未加载';
-  state.preciousDirty = false;
   state.preciousIncomeEditing = null;
   state.preciousExpenseEditing = null;
   state.preciousIncomeSelection = { group: '', versionId: '' };
@@ -120,27 +106,12 @@ GenshinLog.precious.core = (view) => {
     shared.setStatus(syncStatus, message, type);
   }
 
-  function updateCurrentFileLabel() {
-    shared.updateFileLabel(currentFileLabel, state.currentPreciousFileName, Boolean(state.baselinePreciousData), uploadTrigger, downloadCurrentTrigger, mobileDownloadCurrentTrigger);
-  }
-  function updateDirtyIndicator() {
-    shared.updateDirtyIndicator(dirtyIndicator, state.preciousDirty);
-  }
   function syncBodyDialogState() {
     shared.syncDialogScroll(root.ownerDocument);
   }
   function closePreciousIncomeDialog() { if (!preciousIncomeDialog?.open) return; preciousIncomeDialog.close(); syncBodyDialogState(); state.preciousIncomeEditing = null; state.draftIncomeVersionEntries = []; }
   function closePreciousExpenseDialog() { if (!preciousExpenseDialog?.open) return; preciousExpenseDialog.close(); syncBodyDialogState(); state.preciousExpenseEditing = null; }
-  function checkStorageAvailability() {
-    try {
-      const key = '__gacha_history_precious_storage_test__';
-      localStorage.setItem(key, '1');
-      localStorage.removeItem(key);
-      state.storageAvailable = true;
-    } catch {
-      state.storageAvailable = false;
-    }
-  }
+
   function buildSamplePreciousData() {
     const now = new Date().toISOString();
     return validateAndNormalizePreciousData({
@@ -235,45 +206,6 @@ GenshinLog.precious.core = (view) => {
     const expenseTotal = material.expenses.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
     return { incomeTotal, expenseTotal, balance: incomeTotal - expenseTotal };
   }
-  function persistPreciousSnapshot() {
-    if (!state.storageAvailable || !state.currentPreciousData) return;
-    localStorage.setItem(PRECIOUS_STORAGE_KEY, JSON.stringify(state.currentPreciousData));
-    localStorage.setItem(PRECIOUS_STORAGE_META_KEY, JSON.stringify({ isDirty: state.preciousDirty, fileName: state.currentPreciousFileName }));
-  }
-  function persistPreciousBaseline() { if (state.storageAvailable && state.baselinePreciousData) localStorage.setItem(PRECIOUS_STORAGE_BASELINE_KEY, JSON.stringify(state.baselinePreciousData)); }
-  function loadStoredPreciousData() {
-    if (!state.storageAvailable) return null;
-    const raw = localStorage.getItem(PRECIOUS_STORAGE_KEY);
-    return raw ? validateAndNormalizePreciousData(JSON.parse(raw)) : null;
-  }
-  function loadStoredPreciousBaseline() {
-    if (!state.storageAvailable) return null;
-    const raw = localStorage.getItem(PRECIOUS_STORAGE_BASELINE_KEY);
-    return raw ? validateAndNormalizePreciousData(JSON.parse(raw)) : null;
-  }
-  function loadStoredMeta(key) {
-    if (!state.storageAvailable) return null;
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : null;
-  }
-
-  function clearPreciousStorage() {
-    if (!state.storageAvailable) return;
-    localStorage.removeItem(PRECIOUS_STORAGE_KEY);
-    localStorage.removeItem(PRECIOUS_STORAGE_META_KEY);
-    localStorage.removeItem(PRECIOUS_STORAGE_BASELINE_KEY);
-  }
-
-  function handleTemplateDownload() { shared.downloadJsonFile(root.ownerDocument, buildPreciousTemplateData(), 'precious-resources.schema-v2.template.json'); setSyncStatus('模板已下载。', 'success'); }
-  function handleExport() { shared.downloadJsonFile(root.ownerDocument, cloneData(getPreciousData()), `precious-resources.${shared.formatExportDate()}.json`); state.preciousDirty = false; persistPreciousSnapshot(); updateDirtyIndicator(); setSyncStatus('导出完成。', 'success'); }
-  function handleClearLocalData() {
-    if (!window.confirm('确定清空当前贵重资源页的本地数据吗？这不会删除你已经导出的 JSON 文件。')) return;
-    state.currentPreciousData = buildPreciousTemplateData(); state.baselinePreciousData = null; state.currentPreciousFileName = '未加载'; state.preciousDirty = false; clearPreciousStorage(); view.rendering.rerenderPrecious(); updateCurrentFileLabel(); updateDirtyIndicator(); setSyncStatus('已清空贵重资源页本地数据。', 'success');
-  }
-  function handleLoadSample() {
-    state.currentPreciousData = buildSamplePreciousData(); state.baselinePreciousData = cloneData(state.currentPreciousData); state.currentPreciousFileName = '内置示例数据'; state.preciousDirty = false; persistPreciousBaseline(); persistPreciousSnapshot(); view.rendering.rerenderPrecious(); updateCurrentFileLabel(); updateDirtyIndicator(); setSyncStatus('已加载示例数据。', 'success');
-  }
-
   return {
     ARTIFACT_MAIN_STATS_BY_SLOT,
     ARTIFACT_SLOT_OPTIONS,
@@ -281,19 +213,15 @@ GenshinLog.precious.core = (view) => {
     PRECIOUS_EXPENSE_PAGE_SIZE,
     PRECIOUS_MATERIALS,
     PRECIOUS_OTHER_INCOME_SOURCE_OPTIONS,
-    PRECIOUS_STORAGE_META_KEY,
     SANCTIFYING_ESSENCE_PROGRESS_CYCLE,
     SANCTIFYING_ESSENCE_PROGRESS_STEP,
     buildPreciousTemplateData,
-    checkStorageAvailability,
-    clearLocalDataTrigger,
+    buildSamplePreciousData,
     cloneData,
     closePreciousExpenseDialog,
     closePreciousIncomeDialog,
     compareVersionGroup,
     createMetaBox,
-    downloadCurrentTrigger,
-    downloadTemplateTrigger,
     fmt,
     getAvailableVersionIncomeSourceOptions,
     getIncomeCycleLabel,
@@ -308,18 +236,7 @@ GenshinLog.precious.core = (view) => {
     getVersionIncomeSourceOptions,
     getVersionLabel,
     getVersionMap,
-    handleClearLocalData,
-    handleExport,
-    handleLoadSample,
-    handleTemplateDownload,
     inferVersionGroup,
-    loadSampleTrigger,
-    loadStoredMeta,
-    loadStoredPreciousBaseline,
-    loadStoredPreciousData,
-    mobileDownloadCurrentTrigger,
-    persistPreciousBaseline,
-    persistPreciousSnapshot,
     preciousExpenseAmountInput,
     preciousExpenseDeleteBtn,
     preciousExpenseDialog,
@@ -345,10 +262,6 @@ GenshinLog.precious.core = (view) => {
     sortVersions,
     summarizeMaterial,
     syncBodyDialogState,
-    updateCurrentFileLabel,
-    updateDirtyIndicator,
-    uploadInput,
-    uploadTrigger,
     validateAndNormalizePreciousData,
     versionPickerDialog,
     versionPickerDialogTitle,

@@ -4,21 +4,29 @@
 
 ## 页面组成
 
-`index.html` 是整合入口，左侧导航提供三个页签：
+`index.html` 是统一入口。可直接打开下面的页签链接，切换时保留当前会话的视图状态。
 
-| 页签 | 子页面 | 主要用途 |
+| 页签 | 链接 | 主要用途 |
 | --- | --- | --- |
-| 抽卡记录 | `index-wish.html` | 管理常驻池、限定角色池、限定武器池的抽卡数据，查看总览、池子统计、版本时间线和 5 星历史。 |
-| 贵重资源 | `index-precious.html` | 管理祝圣之霜、启圣之尘等贵重资源的收入、支出、版本归属和剩余数量。 |
-| 氪金历史 | `index-spending.html` | 管理固定项购买次数、其他氪金项目和带原石激励的项目，自动统计总金额与额外盈亏。 |
+| 抽卡记录 | [`index.html#wish`](index.html#wish) | 管理常驻池、限定角色池、限定武器池的抽卡数据，查看总览、池子统计、版本时间线和 5 星历史。 |
+| 贵重资源 | [`index.html#precious`](index.html#precious) | 管理祝圣之霜、启圣之尘等贵重资源的收入、支出、版本归属和剩余数量。 |
+| 氪金历史 | [`index.html#spending`](index.html#spending) | 管理固定项购买次数、其他氪金项目和带原石激励的项目，自动统计总金额与额外盈亏。 |
 
-三个子页面都支持 JSON 导入导出，并会把当前数据暂存在浏览器 `localStorage` 中。刷新页面通常不会丢失当前数据，但长期备份仍应以“导出当前数据”生成的 JSON 文件为准。
+三个模块共用一份浏览器缓存。旧的 `index-wish.html`、`index-precious.html` 和 `index-spending.html` 链接仍可打开对应页签。
+
+## 存档与迁移
+
+- **导出全部**下载 `genshin-log.YYMMDD.json`，包含三个模块，包括本次尚未打开的页签。**下载完整模板**提供三个已加载的空模块。完整存档中的 `null` 表示该模块未加载。
+- 任意页签的**上传 JSON**都能识别完整存档或旧版单模块文件。完整存档在校验并确认后覆盖三个模块。旧版文件只替换对应模块，导入后会显示该页签。
+- **导出当前模块**保留旧版 JSON 格式，只清除当前模块的未导出标记。UIGF 文件继续通过抽卡记录的**导入 UIGF**审核与应用。
+- 统一入口首次读取同一存储范围内的旧缓存。若本地文件打开后缺少旧记录，可在原来使用的浏览器和文件位置打开「从旧入口找回缓存」中的对应页面，导出旧缓存，再回到统一入口上传。HTTP 和本地文件之间请使用 JSON 备份转移数据。
+- 如果页面提示缓存损坏或写入失败，先用**导出全部**备份可读取的记录。也可从旧入口单独导出可读取的旧记录，再到有可用存储的浏览器配置中上传恢复。
 
 ## GitHub Pages 发布
 
 仓库保持从 `main` 分支根目录发布，由 GitHub 的 `pages-build-deployment` 在推送后自动部署，无需切换为自定义 GitHub Actions。
 
-iframe、CSS 和 JavaScript 使用固定的 `?v=` 版本号以利用浏览器和 CDN 缓存。修改相关页面或静态资源后，应同步更新对应 HTML 中的版本号，避免浏览器继续使用旧文件。
+CSS 和 JavaScript 使用相对路径，并在主入口和旧入口共用同一个 `?v=` 版本号。修改静态资源后，统一更新四份 HTML 中的版本号。
 
 ## 抽卡记录页
 
@@ -40,10 +48,10 @@ iframe、CSS 和 JavaScript 使用固定的 `?v=` 版本号以利用浏览器和
 
 | 操作 | 作用 |
 | --- | --- |
-| 上传 JSON | 导入抽卡记录页原生 JSON。当前页面的数据类型为 `wish-history`，仅支持 `schemaVersion: 4`。 |
+| 上传 JSON | 自动识别完整存档或单模块文件。抽卡格式为 `wish-history` v4。 |
 | 导入 UIGF | 导入 UIGF 文件以初始化空白页面，或在已有主 JSON 的基础上增量补充 4 星索引、5 星记录和总抽数。空池从第 1 抽开始；增量导入会从重合记录动态推算 offset，推算失败时不能应用。 |
-| 下载模板 | 下载空白抽卡记录模板 `wish-data.schema-v4.template.json`。 |
-| 导出当前数据 | 将页面当前抽卡数据导出为 `wish-data.schema-v4.export.json`。页面编辑后应使用此按钮保存备份。 |
+| 下载模块模板 | 下载空白抽卡记录模板 `wish-data.schema-v4.template.json`。 |
+| 导出当前模块 | 下载 `wish-data.YYMMDD.json`。 |
 | 加载示例 | 加载内置示例数据，用于查看页面效果和数据结构。 |
 | 清空本地数据 | 清除抽卡记录页保存在浏览器中的本地数据，不会删除已经导出的 JSON 文件。 |
 
@@ -74,9 +82,9 @@ iframe、CSS 和 JavaScript 使用固定的 `?v=` 版本号以利用浏览器和
 
 | 操作 | 作用 |
 | --- | --- |
-| 上传 JSON | 导入贵重资源页原生 JSON。当前格式为 `schemaVersion: 2`，并兼容迁移 `schemaVersion: 1`。 |
-| 下载模板 | 下载空白贵重资源模板 `precious-resources.schema-v2.template.json`。 |
-| 导出当前数据 | 将页面当前贵重资源数据导出为 `precious-resources.YYMMDD.json`。页面编辑后应使用此按钮保存备份。 |
+| 上传 JSON | 自动识别完整存档或单模块文件。贵重资源支持 v2，也可迁移 v1 文件。 |
+| 下载模块模板 | 下载空白贵重资源模板 `precious-resources.schema-v2.template.json`。 |
+| 导出当前模块 | 下载 `precious-resources.YYMMDD.json`。 |
 | 加载示例 | 加载内置示例数据，用于查看页面效果和数据结构。 |
 | 清空本地数据 | 清除贵重资源页保存在浏览器中的本地数据，不会删除已经导出的 JSON 文件。 |
 
@@ -96,9 +104,9 @@ iframe、CSS 和 JavaScript 使用固定的 `?v=` 版本号以利用浏览器和
 
 | 操作 | 作用 |
 | --- | --- |
-| 上传 JSON | 导入氪金历史页原生 JSON。当前页面的数据类型为 `spending-history`，仅支持 `schemaVersion: 1`。 |
-| 下载模板 | 下载空白氪金历史模板 `spending-history.schema-v1.template.json`。 |
-| 导出当前数据 | 将页面当前氪金历史数据导出为带日期的 JSON 文件。 |
+| 上传 JSON | 自动识别完整存档或单模块文件。氪金历史格式为 `spending-history` v1。 |
+| 下载模块模板 | 下载空白氪金历史模板 `spending-history.schema-v1.template.json`。 |
+| 导出当前模块 | 下载 `spending-history.YYMMDD.json`。 |
 | 加载示例 | 加载内置示例数据，用于查看页面效果和数据结构。 |
 | 清空本地数据 | 清除氪金历史页保存在浏览器中的本地数据，不会删除已经导出的 JSON 文件。 |
 

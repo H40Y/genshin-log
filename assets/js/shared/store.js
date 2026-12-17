@@ -175,9 +175,10 @@ GenshinLog.shared.store = (() => {
       });
     }
 
-    function importFile(text, fileName) {
+    function importFile(text, fileName, confirmArchive = () => true) {
       const result = io.readImport(text);
       if (result.kind === 'archive') {
+        if (!confirmArchive()) return null;
         commit(moduleMap((key) => importedEntry(result.archive[key], fileName)));
       } else {
         commit({ ...entries, [result.key]: importedEntry(result.data, fileName) });
@@ -197,6 +198,7 @@ GenshinLog.shared.store = (() => {
 
     function markExported(key) {
       if (key !== undefined) io.getModuleLabel(key);
+      if (!io.modules.some((candidate) => (key === undefined || key === candidate) && entries[candidate].isDirty)) return;
       commit(moduleMap((candidate) => key === undefined || key === candidate
         ? { ...entries[candidate], isDirty: false }
         : entries[candidate]));
@@ -207,6 +209,11 @@ GenshinLog.shared.store = (() => {
     return {
       getStatus,
       getSnapshot: () => copy(entries),
+      getModuleMetadata(key) {
+        io.getModuleLabel(key);
+        const { data, fileName, isDirty, importedAt } = entries[key];
+        return { loaded: data !== null, fileName, isDirty, importedAt };
+      },
       exportArchive: () => copy(io.buildArchive(moduleMap((key) => entries[key].data))),
       exportModule(key) {
         io.getModuleLabel(key);
@@ -216,5 +223,12 @@ GenshinLog.shared.store = (() => {
     };
   }
 
-  return { cacheKey, createStore };
+  function getLegacyBackup(key) {
+    io.getModuleLabel(key);
+    const warnings = [];
+    const entry = readLegacy(globalThis.localStorage, key, warnings);
+    return { data: entry.data, warnings };
+  }
+
+  return { cacheKey, createStore, getLegacyBackup };
 })();

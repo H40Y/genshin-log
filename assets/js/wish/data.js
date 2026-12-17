@@ -13,6 +13,39 @@ GenshinLog.shared.wishData = (() => {
 
   const WISH_DATA_TYPE = 'wish-history';
 
+  function buildTemplateData() {
+    return {
+      dataType: WISH_DATA_TYPE,
+      schemaVersion: 4,
+      wishData: {
+        standard: {
+          totalPulls: 0,
+          fiveStarHistory: [],
+          fourStarPullIndices: {
+            character: [],
+            weapon: [],
+          },
+        },
+        limitedCharacter: {
+          totalPulls: 0,
+          fiveStarHistory: [],
+          fourStarPullIndices: {
+            character: [],
+            weapon: [],
+          },
+        },
+        limitedWeapon: {
+          totalPulls: 0,
+          fiveStarHistory: [],
+          fourStarPullIndices: {
+            character: [],
+            weapon: [],
+          },
+        },
+      },
+    };
+  }
+
   function normalizeBannerData(bannerKey, bannerData) {
     const totalPulls = Number(bannerData?.totalPulls ?? 0);
     const fiveStarHistory = Array.isArray(bannerData?.fiveStarHistory)
@@ -87,7 +120,7 @@ GenshinLog.shared.wishData = (() => {
   }
 
   return {
-    BANNERS, WISH_DATA_TYPE,
+    BANNERS, WISH_DATA_TYPE, buildTemplateData,
     validate: validateAndNormalizeData,
     legacyKeys: Object.freeze({ data: STORAGE_KEY, meta: STORAGE_META_KEY, baseline: STORAGE_BASELINE_KEY }),
   };

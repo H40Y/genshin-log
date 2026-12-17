@@ -3,110 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>氪金历史</title>
-    <link rel="stylesheet" href="./assets/css/shared.css?v=20261217" />
-    <link rel="stylesheet" href="./assets/css/spending.css?v=20261217" />
+    <title>氪金历史 · 原神记录站</title>
+    <script>if (location.search !== '?legacy-backup') location.replace('./index.html#spending');</script>
+    <script src="./assets/js/version-info.js?v=20261217.4" defer></script>
+    <script src="./assets/js/shared/view.js?v=20261217.4" defer></script>
+    <script src="./assets/js/spending/data.js?v=20261217.4" defer></script>
+    <script src="./assets/js/shared/data-io.js?v=20261217.4" defer></script>
+    <script src="./assets/js/shared/store.js?v=20261217.4" defer></script>
+    <script src="./assets/js/legacy-backup.js?v=20261217.4" defer></script>
   </head>
   <body>
-    <div data-genshin-view="spending">
-      <div class="app-shell">
-        <header class="topbar">
-          <div>
-            <div class="eyebrow">SPENDING</div>
-            <h1>氪金历史</h1>
-          </div>
-          <div class="topbar-actions">
-            <div class="tools-actions card tools-actions-top">
-              <button id="spending-upload-trigger" class="ghost-button action-button" type="button">
-                <span class="desktop-action-label">上传 JSON</span>
-                <span class="mobile-action-label">上传</span>
-              </button>
-              <button id="spending-mobile-download-current" class="ghost-button action-button mobile-export-proxy" type="button">导出</button>
-              <div class="mobile-more-actions is-open">
-                <button class="ghost-button action-button mobile-more-trigger" type="button" aria-expanded="false">更多</button>
-                <div class="mobile-more-panel">
-                  <button id="spending-download-template" class="ghost-button action-button" type="button">下载模板</button>
-                  <button id="spending-download-current" class="ghost-button action-button" type="button">导出当前数据</button>
-                  <button id="spending-load-sample" class="ghost-button action-button" type="button">加载示例</button>
-                  <button id="spending-clear-local-data" class="ghost-button action-button danger-button" type="button">清空本地数据</button>
-                </div>
-              </div>
-            </div>
-            <div id="spending-current-file-label" class="current-file-label" aria-live="polite">当前数据：未加载</div>
-            <div id="spending-dirty-indicator" class="dirty-indicator" aria-live="polite" hidden>当前数据已修改，尚未导出</div>
-            <div id="spending-sync-status" class="sync-status" aria-live="polite">准备就绪</div>
-          </div>
-        </header>
-
-        <main class="main-content">
-          <section class="section" id="spending-section"></section>
-        </main>
-      </div>
-
-      <input id="spending-upload-input" type="file" accept="application/json,.json" hidden />
-
-      <dialog id="other-item-dialog" class="edit-dialog">
-        <form method="dialog" id="other-item-form" class="edit-form">
-          <div class="dialog-header">
-            <h3 id="other-item-dialog-title">新增其他计数</h3>
-          </div>
-          <div class="form-grid">
-            <label>
-              <span>项目</span>
-              <input id="other-item-name-input" name="name" maxlength="80" placeholder="如 创世结晶礼包" required />
-            </label>
-            <label>
-              <span>氪金所得<img class="primogem-icon" src="./assets/primogem.png" alt="原石" /></span>
-              <input id="other-item-primogems-input" name="primogems" type="number" min="0" step="1" inputmode="numeric" placeholder="0" required />
-            </label>
-            <label class="form-span-2">
-              <span>金额（元）</span>
-              <input id="other-item-amount-input" name="amount" type="number" step="0.01" inputmode="decimal" placeholder="0" required />
-            </label>
-          </div>
-          <div class="dialog-actions">
-            <button type="button" class="ghost-button mobile-dialog-cancel" data-dialog-cancel="other">取消</button>
-            <button type="button" class="ghost-button danger-button" id="other-item-delete">删除</button>
-            <button type="submit" class="primary-button">保存</button>
-          </div>
-        </form>
-      </dialog>
-
-      <dialog id="incentive-item-dialog" class="edit-dialog">
-        <form method="dialog" id="incentive-item-form" class="edit-form">
-          <div class="dialog-header">
-            <h3 id="incentive-item-dialog-title">新增激励计数</h3>
-          </div>
-          <div class="form-grid incentive-form-grid">
-            <label>
-              <span>项目</span>
-              <input id="incentive-item-name-input" name="name" maxlength="80" placeholder="如 商城返利" required />
-            </label>
-            <label>
-              <span>激励值<img class="primogem-icon" src="./assets/primogem.png" alt="原石" /></span>
-              <input id="incentive-item-primogems-input" name="primogems" type="number" min="0" step="1" inputmode="numeric" placeholder="0" required />
-            </label>
-            <label class="form-span-2">
-              <span>成本（元）</span>
-              <input id="incentive-item-cost-input" name="cost" type="number" step="0.01" inputmode="decimal" placeholder="0" required />
-            </label>
-          </div>
-          <div class="dialog-actions">
-            <button type="button" class="ghost-button mobile-dialog-cancel" data-dialog-cancel="incentive">取消</button>
-            <button type="button" class="ghost-button danger-button" id="incentive-item-delete">删除</button>
-            <button type="submit" class="primary-button">保存</button>
-          </div>
-        </form>
-      </dialog>
-    </div>
-
-    <script src="./assets/js/version-info.js?v=20261217"></script>
-    <script src="./assets/js/shared/view.js?v=20261217"></script>
-    <script src="./assets/js/spending/data.js?v=20261217"></script>
-    <script src="./assets/js/spending/core.js?v=20261217.1"></script>
-    <script src="./assets/js/spending/view.js?v=20261217"></script>
-    <script src="./assets/js/spending/editor.js?v=20261217"></script>
-    <script src="./assets/js/spending/app.js?v=20261217"></script>
-    <script>GenshinLog.spending.mount(document.querySelector('[data-genshin-view="spending"]'));</script>
+    <p><a href="./index.html#spending" id="legacy-destination">前往原神记录站的氪金历史页</a></p>
+    <section id="legacy-backup" data-module="spending" data-filename="spending-history" hidden>
+      <h1>导出旧版氪金历史缓存</h1>
+      <p>请在原来使用的浏览器和文件位置打开此页。下载后，在记录站使用「上传 JSON」恢复这一模块。</p>
+      <button id="legacy-download" type="button" disabled>导出旧缓存</button>
+      <p id="legacy-status" role="status"></p>
+    </section>
   </body>
 </html>

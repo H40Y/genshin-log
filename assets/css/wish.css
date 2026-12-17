@@ -820,11 +820,11 @@
 
 :where([data-genshin-view="wish"]) .empty-state { color: var(--muted); }
 
-@media (max-width: 1100px) {
+@container (max-width: 1100px) {
   :where([data-genshin-view="wish"]) .grid.cards-4, :where([data-genshin-view="wish"]) .grid.cards-3, :where([data-genshin-view="wish"]) .banner-grid, :where([data-genshin-view="wish"]) .uigf-overview-grid, :where([data-genshin-view="wish"]) .uigf-check-grid, :where([data-genshin-view="wish"]) .uigf-supplemental-toolbar { grid-template-columns: 1fr 1fr; }
 }
 
-@media (max-width: 760px) {
+@container (max-width: 760px) {
   :where([data-genshin-view="wish"]) .banner-header, :where([data-genshin-view="wish"]) .history-pagination { flex-direction: column; }
   :where([data-genshin-view="wish"]) #upload-btn { order: 1; }
   :where([data-genshin-view="wish"]) #export-btn { order: 2; }
@@ -917,7 +917,7 @@
 
 :where([data-genshin-view="wish"]) #overview-section .stat-card .stat-meta:empty { display: none; }
 
-@media (max-width: 760px) {
+@container (max-width: 760px) {
   :where([data-genshin-view="wish"]) .character-overview-card {
     padding: 4px 14px;
     border-radius: 16px;
