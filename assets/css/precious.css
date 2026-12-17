@@ -1,200 +1,158 @@
-:root {
-  --bg: #0b1020;
-  --panel: #151b2f;
-  --panel-soft: #1c2440;
-  --border: rgba(255, 255, 255, 0.08);
-  --text: #eef2ff;
-  --muted: #a7b0d0;
-  --accent: #8ea6ff;
-  --accent-soft: rgba(142, 166, 255, 0.14);
-  --warning: #f7d774;
-  --shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
-  font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
-}
-* { box-sizing: border-box; }
-html { scrollbar-gutter: stable; }
-body { margin: 0; color: var(--text); background: linear-gradient(180deg, #0a0f1d 0%, #10172b 100%); }
-.app-shell { min-height: 100vh; max-width: 1440px; margin: 0 auto; padding: 24px; }
-.topbar { margin-bottom: 28px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.topbar-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
-.tools-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-.tools-actions-top { justify-content: flex-end; }
-.mobile-more-actions, .mobile-more-panel { display: contents; }
-.tools-actions .mobile-more-trigger { display: none; }
-.tools-actions .mobile-export-proxy { display: none; }
-.mobile-action-label { display: none; }
-#upload-trigger { order: 1; }
-#download-template { order: 2; }
-#download-current { order: 3; }
-#load-sample { order: 4; }
-#clear-local-data { order: 5; }
-.current-file-label, .dirty-indicator, .sync-status { font-size: 13px; line-height: 1.5; text-align: right; }
-.current-file-label { color: var(--text); }
-.dirty-indicator { color: var(--warning); }
-.sync-status { color: var(--muted); }
-.sync-status[data-type="success"] { color: #98f5b3; }
-.sync-status[data-type="error"] { color: #ff9ca8; }
-.eyebrow { font-size: 12px; color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; }
-.topbar h1 { margin: 0; font-size: 34px; }
-.section { margin-bottom: 28px; }
-.section-header { margin-bottom: 16px; }
-.section-header h2 { margin: 0; font-size: 22px; }
-.grid { display: grid; gap: 16px; }
-.grid.cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.form-span-2 { grid-column: 1 / -1; }
-.card, .subcard { background: rgba(21, 27, 47, 0.95); border: 1px solid var(--border); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); }
-.subcard { background: var(--panel-soft); box-shadow: none; }
-.landing-card { padding: 28px; }
-.landing-card h2 { margin: 0 0 12px; font-size: 26px; }
-.landing-card p { margin: 0; color: var(--muted); line-height: 1.8; }
-.landing-actions { margin-top: 20px; }
-.landing-badge { display: inline-flex; align-items: center; padding: 6px 10px; margin-bottom: 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
-.block-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
-.block-header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.block-header h3 { margin: 0; font-size: 20px; }
-.history-summary { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); color: var(--muted); font-size: 12px; white-space: nowrap; }
-.essence-progress-list { display: inline-flex; align-items: center; gap: 5px; }
-.essence-progress-item { position: relative; display: inline-flex; }
-.essence-progress-ring { width: 28px; height: 28px; color: #e7c978; }
-.essence-progress-ring.is-oracle { color: #ffd95f; }
-.essence-progress-ring.is-empty { opacity: 0.35; }
-.essence-progress-ring:focus-visible { border-radius: 50%; outline: 2px solid currentColor; outline-offset: 2px; }
-.essence-progress-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.essence-progress-track, .essence-progress-value { fill: none; stroke-width: 3; }
-.essence-progress-track { stroke: rgba(231, 201, 120, 0.16); }
-.essence-progress-value { stroke: currentColor; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 14px 14px; }
-.essence-progress-ring.is-empty .essence-progress-value { opacity: 0; }
-.essence-progress-tooltip { position: absolute; top: calc(100% + 10px); left: 50%; z-index: 10; width: max-content; max-width: min(220px, calc(100vw - 48px)); padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(11, 16, 32, 0.98); box-shadow: var(--shadow); color: var(--muted); font-size: 12px; line-height: 1.5; opacity: 0; pointer-events: none; text-align: left; transform: translate(-50%, -4px); transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease; visibility: hidden; white-space: nowrap; }
-.essence-progress-item:hover .essence-progress-tooltip, .essence-progress-item:focus-within .essence-progress-tooltip { opacity: 1; transform: translate(-50%, 0); visibility: visible; }
-.icon-button { width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--border); background: var(--accent-soft); color: var(--text); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-.precious-stat-title { margin-bottom: 14px; font-size: 18px; font-weight: 700; }
-.precious-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.precious-stat-shell { margin-bottom: 20px; }
-.meta-box { background: var(--panel-soft); border-radius: 14px; padding: 12px; }
-.meta-box-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-.meta-box-value { font-size: 20px; font-weight: 700; }
-.precious-material-block { display: grid; gap: 16px; }
-.precious-material-grid { align-items: start; }
-.precious-material-tabs { display: none; }
-.precious-material-panel[hidden] { display: block; }
-.nested-group { display: grid; gap: 10px; margin-top: 12px; }
-.nested-group-title { font-size: 14px; font-weight: 700; color: var(--text); }
-.version-picker { display: grid; gap: 10px; }
-.version-picker-row { grid-column: 1 / -1; }
-.version-picker-label { color: var(--muted); font-size: 13px; }
-.version-picker-trigger, .version-inline-summary { width: 100%; min-height: 40px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-soft); color: var(--text); font: inherit; text-align: left; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; }
-.version-picker-trigger { cursor: pointer; }
-.version-picker-trigger::after, .version-inline-summary::after { content: "选择"; color: var(--muted); font-size: 12px; }
-.version-inline-summary { cursor: pointer; }
-.compact-summary { min-height: 36px; padding: 7px 10px; font-size: 13px; }
-.precious-income-form-grid { align-items: start; }
-.income-mode-block { display: grid; gap: 8px; }
-.income-mode-title { color: var(--muted); font-size: 13px; }
-.inline-fields { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
-.table-wrap { overflow: auto; }
-.pagination-row { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 14px; }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.income-table { table-layout: fixed; }
-.income-col-cycle, .income-col-note { width: 33.333%; }
-.income-col-amount, .income-col-action { width: 16.667%; }
-.expense-table { table-layout: fixed; }
-.expense-col-amount { width: 10%; }
-.expense-col-set { width: 30%; }
-.expense-col-slot, .expense-col-stat, .expense-col-action { width: 20%; }
-.expense-table tr.expense-milestone-advanced > td:not(:last-child) { color: #e7c978; }
-.expense-table tr.expense-milestone-oracle > td:not(:last-child) { color: #ffd95f; }
-th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
-th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: rgba(21,27,47,0.98); }
-tbody tr:hover { background: rgba(255,255,255,0.03); }
-.table-button, .primary-button, .ghost-button { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; cursor: pointer; font: inherit; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
-.table-button, .ghost-button { background: transparent; color: var(--text); }
-.primary-button { background: var(--accent-soft); color: var(--text); }
-.action-button.is-highlighted { background: var(--accent-soft); color: var(--text); }
-.danger-button { border-color: rgba(255, 120, 120, 0.24); background: rgba(255, 120, 120, 0.12); color: #ffd5d8; }
-.danger-button:hover { background: rgba(255, 120, 120, 0.18); }
-.compact-button { min-height: 36px; padding: 6px 10px; font-size: 13px; }
-.edit-dialog { width: min(760px, calc(100vw - 24px)); border: 1px solid var(--border); border-radius: 20px; background: var(--panel); color: var(--text); padding: 0; }
-.version-picker-dialog { width: min(720px, calc(100vw - 24px)); border: 1px solid var(--border); border-radius: 20px; background: var(--panel); color: var(--text); padding: 0; }
-.version-picker-dialog::backdrop, .edit-dialog::backdrop { background: rgba(0,0,0,0.45); }
-.version-picker-dialog-shell, .edit-form { padding: 20px; }
-.version-picker-dialog-header { margin-bottom: 16px; }
-.version-picker-dialog-body { min-height: 280px; }
-.version-picker-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-top: 16px; }
-.dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
-.dialog-header h3 { margin: 0; }
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-label { display: grid; gap: 8px; color: var(--muted); font-size: 13px; }
-input, select { width: 100%; min-height: 40px; height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft); color: var(--text); font: inherit; line-height: 1.2; }
-select { appearance: none; -webkit-appearance: none; -moz-appearance: none; }
-input[readonly] { color: var(--text); background: rgba(255,255,255,0.035); cursor: default; }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-.mobile-dialog-cancel { display: none; }
-html.dialog-open, body.dialog-open { overflow: hidden; }
-.cascade-picker { display: grid; grid-template-columns: minmax(140px, 180px) minmax(0, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--panel-soft); overflow: hidden; }
-.cascade-column { display: grid; align-content: start; min-height: 220px; }
-.cascade-column + .cascade-column { border-left: 1px solid var(--border); }
-.cascade-item { border: 0; border-radius: 0; padding: 12px 14px; background: transparent; color: var(--text); cursor: pointer; font: inherit; text-align: left; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
-.cascade-item:hover { background: rgba(255,255,255,0.04); }
-.cascade-item.is-active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.cascade-item.is-active::after { content: "›"; color: var(--accent); }
-.version-entry-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.version-entry-chip { display: inline-flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); }
-.compact-chip { padding: 4px 8px; font-size: 12px; gap: 6px; }
-.chip-close-button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 0; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; }
-.chip-close-button:hover { color: var(--text); }
-.empty-state { color: var(--muted); font-size: 13px; line-height: 1.6; }
+:where([data-genshin-view="precious"]) .block-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+
+:where([data-genshin-view="precious"]) .block-header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+:where([data-genshin-view="precious"]) .block-header h3 { margin: 0; font-size: 20px; }
+
+:where([data-genshin-view="precious"]) .history-summary { padding: 8px 12px; border-radius: 999px; background: rgba(255,255,255,0.06); color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+:where([data-genshin-view="precious"]) .essence-progress-list { display: inline-flex; align-items: center; gap: 5px; }
+
+:where([data-genshin-view="precious"]) .essence-progress-item { position: relative; display: inline-flex; }
+
+:where([data-genshin-view="precious"]) .essence-progress-ring { width: 28px; height: 28px; color: #e7c978; }
+
+:where([data-genshin-view="precious"]) .essence-progress-ring.is-oracle { color: #ffd95f; }
+
+:where([data-genshin-view="precious"]) .essence-progress-ring.is-empty { opacity: 0.35; }
+
+:where([data-genshin-view="precious"]) .essence-progress-ring:focus-visible { border-radius: 50%; outline: 2px solid currentColor; outline-offset: 2px; }
+
+:where([data-genshin-view="precious"]) .essence-progress-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+:where([data-genshin-view="precious"]) .essence-progress-track, :where([data-genshin-view="precious"]) .essence-progress-value { fill: none; stroke-width: 3; }
+
+:where([data-genshin-view="precious"]) .essence-progress-track { stroke: rgba(231, 201, 120, 0.16); }
+
+:where([data-genshin-view="precious"]) .essence-progress-value { stroke: currentColor; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 14px 14px; }
+
+:where([data-genshin-view="precious"]) .essence-progress-ring.is-empty .essence-progress-value { opacity: 0; }
+
+:where([data-genshin-view="precious"]) .essence-progress-tooltip { position: absolute; top: calc(100% + 10px); left: 50%; z-index: 10; width: max-content; max-width: min(220px, calc(100vw - 48px)); padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(11, 16, 32, 0.98); box-shadow: var(--shadow); color: var(--muted); font-size: 12px; line-height: 1.5; opacity: 0; pointer-events: none; text-align: left; transform: translate(-50%, -4px); transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease; visibility: hidden; white-space: nowrap; }
+
+:where([data-genshin-view="precious"]) .essence-progress-item:hover .essence-progress-tooltip, :where([data-genshin-view="precious"]) .essence-progress-item:focus-within .essence-progress-tooltip { opacity: 1; transform: translate(-50%, 0); visibility: visible; }
+
+:where([data-genshin-view="precious"]) .precious-stat-title { margin-bottom: 14px; font-size: 18px; font-weight: 700; }
+
+:where([data-genshin-view="precious"]) .precious-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+:where([data-genshin-view="precious"]) .precious-stat-shell { margin-bottom: 20px; }
+
+:where([data-genshin-view="precious"]) .precious-material-block { display: grid; gap: 16px; }
+
+:where([data-genshin-view="precious"]) .precious-material-grid { align-items: start; }
+
+:where([data-genshin-view="precious"]) .precious-material-tabs { display: none; }
+
+:where([data-genshin-view="precious"]) .precious-material-panel[hidden] { display: block; }
+
+:where([data-genshin-view="precious"]) .nested-group { display: grid; gap: 10px; margin-top: 12px; }
+
+:where([data-genshin-view="precious"]) .nested-group-title { font-size: 14px; font-weight: 700; color: var(--text); }
+
+:where([data-genshin-view="precious"]) .version-picker { display: grid; gap: 10px; }
+
+:where([data-genshin-view="precious"]) .version-picker-row { grid-column: 1 / -1; }
+
+:where([data-genshin-view="precious"]) .version-picker-label { color: var(--muted); font-size: 13px; }
+
+:where([data-genshin-view="precious"]) .version-picker-trigger, :where([data-genshin-view="precious"]) .version-inline-summary { width: 100%; min-height: 40px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-soft); color: var(--text); font: inherit; text-align: left; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; }
+
+:where([data-genshin-view="precious"]) .version-picker-trigger { cursor: pointer; }
+
+:where([data-genshin-view="precious"]) .version-picker-trigger::after, :where([data-genshin-view="precious"]) .version-inline-summary::after { content: "选择"; color: var(--muted); font-size: 12px; }
+
+:where([data-genshin-view="precious"]) .version-inline-summary { cursor: pointer; }
+
+:where([data-genshin-view="precious"]) .compact-summary { min-height: 36px; padding: 7px 10px; font-size: 13px; }
+
+:where([data-genshin-view="precious"]) .precious-income-form-grid { align-items: start; }
+
+:where([data-genshin-view="precious"]) .income-mode-block { display: grid; gap: 8px; }
+
+:where([data-genshin-view="precious"]) .income-mode-title { color: var(--muted); font-size: 13px; }
+
+:where([data-genshin-view="precious"]) .inline-fields { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+
+:where([data-genshin-view="precious"]) .pagination-row { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+
+:where([data-genshin-view="precious"]) .income-table { table-layout: fixed; }
+
+:where([data-genshin-view="precious"]) .income-col-cycle, :where([data-genshin-view="precious"]) .income-col-note { width: 33.333%; }
+
+:where([data-genshin-view="precious"]) .income-col-amount, :where([data-genshin-view="precious"]) .income-col-action { width: 16.667%; }
+
+:where([data-genshin-view="precious"]) .expense-table { table-layout: fixed; }
+
+:where([data-genshin-view="precious"]) .expense-col-amount { width: 10%; }
+
+:where([data-genshin-view="precious"]) .expense-col-set { width: 30%; }
+
+:where([data-genshin-view="precious"]) .expense-col-slot, :where([data-genshin-view="precious"]) .expense-col-stat, :where([data-genshin-view="precious"]) .expense-col-action { width: 20%; }
+
+:where([data-genshin-view="precious"]) .expense-table tr.expense-milestone-advanced > td:not(:last-child) { color: #e7c978; }
+
+:where([data-genshin-view="precious"]) .expense-table tr.expense-milestone-oracle > td:not(:last-child) { color: #ffd95f; }
+
+:where([data-genshin-view="precious"]) .version-picker-dialog { width: min(720px, calc(100vw - 24px)); border: 1px solid var(--border); border-radius: 20px; background: var(--panel); color: var(--text); padding: 0; }
+
+:where([data-genshin-view="precious"]) .version-picker-dialog::backdrop { background: rgba(0,0,0,0.45); }
+
+:where([data-genshin-view="precious"]) .version-picker-dialog-shell { padding: 20px; }
+
+:where([data-genshin-view="precious"]) .version-picker-dialog-header { margin-bottom: 16px; }
+
+:where([data-genshin-view="precious"]) .version-picker-dialog-body { min-height: 280px; }
+
+:where([data-genshin-view="precious"]) .version-picker-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; margin-top: 16px; }
+
+:where([data-genshin-view="precious"]) .cascade-picker { display: grid; grid-template-columns: minmax(140px, 180px) minmax(0, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--panel-soft); overflow: hidden; }
+
+:where([data-genshin-view="precious"]) .cascade-column { display: grid; align-content: start; min-height: 220px; }
+
+:where([data-genshin-view="precious"]) .cascade-column + .cascade-column { border-left: 1px solid var(--border); }
+
+:where([data-genshin-view="precious"]) .cascade-item { border: 0; border-radius: 0; padding: 12px 14px; background: transparent; color: var(--text); cursor: pointer; font: inherit; text-align: left; display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+
+:where([data-genshin-view="precious"]) .cascade-item:hover { background: rgba(255,255,255,0.04); }
+
+:where([data-genshin-view="precious"]) .cascade-item.is-active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+:where([data-genshin-view="precious"]) .cascade-item.is-active::after { content: "›"; color: var(--accent); }
+
+:where([data-genshin-view="precious"]) .version-entry-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+:where([data-genshin-view="precious"]) .version-entry-chip { display: inline-flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); }
+
+:where([data-genshin-view="precious"]) .compact-chip { padding: 4px 8px; font-size: 12px; gap: 6px; }
+
+:where([data-genshin-view="precious"]) .chip-close-button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 0; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; }
+
+:where([data-genshin-view="precious"]) .chip-close-button:hover { color: var(--text); }
+
 @media (max-width: 1100px) {
-  .grid.cards-2, .precious-stat-grid { grid-template-columns: 1fr 1fr; }
+  :where([data-genshin-view="precious"]) .precious-stat-grid { grid-template-columns: 1fr 1fr; }
 }
+
 @media (max-width: 760px) {
-  .app-shell { padding: 16px; }
-  .topbar { flex-direction: column; }
-  .topbar-actions { align-items: flex-start; width: 100%; }
-  .tools-actions-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; justify-content: flex-start; position: relative; width: 100%; }
-  .tools-actions-top > .action-button, .mobile-more-trigger { min-width: 0; width: 100%; padding-left: 10px; padding-right: 10px; }
-  #upload-trigger { order: 1; }
-  .tools-actions .mobile-export-proxy { display: inline-flex; order: 2; }
-  #download-current { display: none; }
-  .mobile-more-actions { order: 3; }
-  .mobile-more-actions { display: block; position: relative; }
-  .tools-actions .mobile-more-trigger { display: inline-flex; justify-content: center; list-style: none; }
-  .desktop-action-label { display: none; }
-  .mobile-action-label { display: inline; }
-  .mobile-more-panel { display: none; }
-  .mobile-more-actions.is-open .mobile-more-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; display: grid; gap: 8px; width: min(260px, calc(100vw - 32px)); padding: 10px; border: 1px solid var(--border); border-radius: 14px; background: rgba(21, 27, 47, 0.98); box-shadow: var(--shadow); }
-  .mobile-more-panel .action-button { width: 100%; justify-content: flex-start; }
-  .sync-status, .current-file-label, .dirty-indicator { text-align: left; }
-  .grid.cards-2, .form-grid, .inline-fields, .version-picker-editor-row { grid-template-columns: 1fr; }
-  .precious-stat-shell.grid.cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .precious-stat-card { padding: 12px; border-radius: 14px; }
-  .precious-stat-title { margin-bottom: 10px; font-size: 15px; }
-  .precious-stat-grid { grid-template-columns: 1fr; gap: 8px; }
-  .meta-box { padding: 9px; border-radius: 10px; }
-  .meta-box-label { margin-bottom: 4px; font-size: 11px; }
-  .meta-box-value { font-size: 17px; line-height: 1.2; }
-  .precious-material-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .precious-material-tab { min-height: 40px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.03); color: var(--muted); font: inherit; cursor: pointer; }
-  .precious-material-tab.is-active { background: var(--accent-soft); color: var(--text); border-color: rgba(142, 166, 255, 0.35); }
-  .precious-material-panel[hidden] { display: none; }
-  .block-header { align-items: center; gap: 8px; }
-  .block-header-left { min-width: 0; gap: 8px; }
-  .block-header h3 { font-size: 18px; }
-  .block-header > div:last-child { flex: 0 0 auto; }
-  .icon-button { width: 38px; min-width: 38px; height: 38px; font-size: 24px; flex: 0 0 auto; }
-  .edit-dialog { width: min(420px, calc(100vw - 20px)); border-radius: 18px; }
-  .edit-form { padding: 18px; }
-  .dialog-header { display: block; margin-bottom: 16px; }
-  .dialog-header .ghost-button { display: none; }
-  .dialog-header h3 { font-size: 18px; line-height: 1.35; }
-  .dialog-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
-  .dialog-actions .mobile-dialog-cancel { display: inline-flex; order: 2; }
-  .dialog-actions .primary-button { order: 3; }
-  .dialog-actions [id$="-delete"] { grid-column: 1 / -1; order: 1; }
-  .dialog-actions [id$="-delete"][style*="none"] { display: none !important; }
-  .dialog-actions > button { width: 100%; min-width: 0; }
-  .cascade-picker { grid-template-columns: 1fr; }
-  .cascade-column { min-height: auto; }
-  .cascade-column + .cascade-column { border-left: 0; border-top: 1px solid var(--border); }
-  .version-entry-chip { flex-direction: row; }
-  .topbar h1 { font-size: 28px; }
+  :where([data-genshin-view="precious"]) .inline-fields, :where([data-genshin-view="precious"]) .version-picker-editor-row { grid-template-columns: 1fr; }
+  :where([data-genshin-view="precious"]) .precious-stat-shell.grid.cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  :where([data-genshin-view="precious"]) .precious-stat-card { padding: 12px; border-radius: 14px; }
+  :where([data-genshin-view="precious"]) .precious-stat-title { margin-bottom: 10px; font-size: 15px; }
+  :where([data-genshin-view="precious"]) .precious-stat-grid { grid-template-columns: 1fr; gap: 8px; }
+  :where([data-genshin-view="precious"]) .meta-box { padding: 9px; border-radius: 10px; }
+  :where([data-genshin-view="precious"]) .meta-box-label { margin-bottom: 4px; font-size: 11px; }
+  :where([data-genshin-view="precious"]) .meta-box-value { font-size: 17px; line-height: 1.2; }
+  :where([data-genshin-view="precious"]) .precious-material-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  :where([data-genshin-view="precious"]) .precious-material-tab { min-height: 40px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.03); color: var(--muted); font: inherit; cursor: pointer; }
+  :where([data-genshin-view="precious"]) .precious-material-tab.is-active { background: var(--accent-soft); color: var(--text); border-color: rgba(142, 166, 255, 0.35); }
+  :where([data-genshin-view="precious"]) .precious-material-panel[hidden] { display: none; }
+  :where([data-genshin-view="precious"]) .block-header { align-items: center; gap: 8px; }
+  :where([data-genshin-view="precious"]) .block-header-left { min-width: 0; gap: 8px; }
+  :where([data-genshin-view="precious"]) .block-header h3 { font-size: 18px; }
+  :where([data-genshin-view="precious"]) .block-header > div:last-child { flex: 0 0 auto; }
+  :where([data-genshin-view="precious"]) .cascade-picker { grid-template-columns: 1fr; }
+  :where([data-genshin-view="precious"]) .cascade-column { min-height: auto; }
+  :where([data-genshin-view="precious"]) .cascade-column + .cascade-column { border-left: 0; border-top: 1px solid var(--border); }
+  :where([data-genshin-view="precious"]) .version-entry-chip { flex-direction: row; }
 }

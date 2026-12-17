@@ -1,93 +1,130 @@
-uploadTrigger?.addEventListener('click', () => uploadInput?.click());
-downloadTemplateTrigger?.addEventListener('click', handleSpendingTemplateDownload);
-downloadCurrentTrigger?.addEventListener('click', handleSpendingExport);
-loadSampleTrigger?.addEventListener('click', handleSpendingLoadSample);
-clearLocalDataTrigger?.addEventListener('click', handleSpendingClearLocalData);
+'use strict';
 
-uploadInput?.addEventListener('change', async () => {
-  const file = uploadInput.files?.[0];
-  if (!file) return;
-  try {
-    currentSpendingData = validateAndNormalizeSpendingData(parseSpendingJsonText(await file.text()));
-    baselineSpendingData = cloneSpendingData(currentSpendingData);
-    currentSpendingFileName = file.name || '已上传数据';
-    spendingDirty = false;
-    persistSpendingBaseline();
-    persistSpendingSnapshot();
-    rerenderSpending();
-    updateSpendingCurrentFileLabel();
-    updateSpendingDirtyIndicator();
-    setSpendingSyncStatus('氪金历史 JSON 已加载。', 'success');
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    setSpendingSyncStatus(`加载失败：${message}`, 'error');
-    alert(`加载失败：${message}`);
-  } finally {
-    uploadInput.value = '';
+(() => {
+  function createApp(view) {
+    const { root, state, core, rendering, editor } = view;
+    const { shared } = GenshinLog;
+
+    function bindEvents() {
+      core.uploadTrigger?.addEventListener('click', () => core.uploadInput?.click());
+      core.downloadTemplateTrigger?.addEventListener('click', core.handleSpendingTemplateDownload);
+      core.downloadCurrentTrigger?.addEventListener('click', core.handleSpendingExport);
+      core.loadSampleTrigger?.addEventListener('click', core.handleSpendingLoadSample);
+      core.clearLocalDataTrigger?.addEventListener('click', core.handleSpendingClearLocalData);
+      core.uploadInput?.addEventListener('change', async () => {
+        const file = core.uploadInput.files?.[0];
+        if (!file) return;
+        try {
+          state.currentSpendingData = core.validateAndNormalizeSpendingData(core.parseSpendingJsonText(await file.text()));
+          state.baselineSpendingData = core.cloneSpendingData(state.currentSpendingData);
+          state.currentSpendingFileName = file.name || '已上传数据';
+          state.spendingDirty = false;
+          core.persistSpendingBaseline();
+          core.persistSpendingSnapshot();
+          rendering.rerenderSpending();
+          core.updateSpendingCurrentFileLabel();
+          core.updateSpendingDirtyIndicator();
+          core.setSpendingSyncStatus('氪金历史 JSON 已加载。', 'success');
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          core.setSpendingSyncStatus(`加载失败：${message}`, 'error');
+          alert(`加载失败：${message}`);
+        } finally {
+          core.uploadInput.value = '';
+        }
+      });
+
+      root.querySelector('[data-dialog-cancel="other"]')?.addEventListener('click', editor.closeOtherItemDialog);
+      shared.bindDialogBackdropClose(core.otherItemDialog, editor.closeOtherItemDialog);
+      core.otherItemDialog?.addEventListener('close', editor.syncSpendingBodyDialogState);
+      core.otherItemForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        try {
+          editor.saveOtherItem();
+          editor.closeOtherItemDialog();
+          core.setSpendingSyncStatus('其他计数已保存；如需保留，请导出 JSON。', 'success');
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          core.setSpendingSyncStatus(`保存失败：${message}`, 'error');
+          alert(`保存失败：${message}`);
+        }
+      });
+
+      core.otherItemDeleteButton?.addEventListener('click', () => {
+        if (!window.confirm('确定删除这条其他计数吗？')) return;
+        editor.deleteOtherItem();
+        editor.closeOtherItemDialog();
+        core.setSpendingSyncStatus('其他计数已删除；如需保留，请导出 JSON。', 'success');
+      });
+
+      root.querySelector('[data-dialog-cancel="incentive"]')?.addEventListener('click', editor.closeIncentiveItemDialog);
+      shared.bindDialogBackdropClose(core.incentiveItemDialog, editor.closeIncentiveItemDialog);
+      core.incentiveItemDialog?.addEventListener('close', editor.syncSpendingBodyDialogState);
+      core.incentiveItemForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        try {
+          editor.saveIncentiveItem();
+          editor.closeIncentiveItemDialog();
+          core.setSpendingSyncStatus('激励计数已保存；如需保留，请导出 JSON。', 'success');
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          core.setSpendingSyncStatus(`保存失败：${message}`, 'error');
+          alert(`保存失败：${message}`);
+        }
+      });
+
+      core.incentiveItemDeleteButton?.addEventListener('click', () => {
+        if (!window.confirm('确定删除这条激励计数吗？')) return;
+        editor.deleteIncentiveItem();
+        editor.closeIncentiveItemDialog();
+        core.setSpendingSyncStatus('激励计数已删除；如需保留，请导出 JSON。', 'success');
+      });
+    }
+
+    function loadCache() {
+      core.checkSpendingStorageAvailability();
+      try {
+        state.currentSpendingData = core.loadStoredSpendingData() || core.buildSpendingTemplateData();
+        state.baselineSpendingData = core.loadStoredSpendingBaseline();
+        const storedMeta = core.loadStoredSpendingMeta();
+        state.spendingDirty = Boolean(storedMeta?.isDirty);
+        state.currentSpendingFileName = storedMeta?.fileName ?? (state.baselineSpendingData ? '浏览器缓存' : '未加载');
+      } catch {
+        state.currentSpendingData = core.buildSpendingTemplateData();
+        state.baselineSpendingData = null;
+        state.currentSpendingFileName = '未加载';
+        state.spendingDirty = false;
+      }
+      core.updateSpendingCurrentFileLabel();
+      core.updateSpendingDirtyIndicator();
+    }
+
+    return { bindEvents, loadCache, render: rendering.rerenderSpending };
   }
-});
 
-document.querySelector('[data-dialog-cancel="other"]')?.addEventListener('click', closeOtherItemDialog);
-bindSpendingDialogBackdropClose(otherItemDialog, closeOtherItemDialog);
-otherItemDialog?.addEventListener('close', syncSpendingBodyDialogState);
-otherItemForm?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  try {
-    saveOtherItem();
-    closeOtherItemDialog();
-    setSpendingSyncStatus('其他计数已保存；如需保留，请导出 JSON。', 'success');
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    setSpendingSyncStatus(`保存失败：${message}`, 'error');
-    alert(`保存失败：${message}`);
-  }
-});
-otherItemDeleteButton?.addEventListener('click', () => {
-  if (!window.confirm('确定删除这条其他计数吗？')) return;
-  deleteOtherItem();
-  closeOtherItemDialog();
-  setSpendingSyncStatus('其他计数已删除；如需保留，请导出 JSON。', 'success');
-});
+  const mounted = new WeakMap();
 
-document.querySelector('[data-dialog-cancel="incentive"]')?.addEventListener('click', closeIncentiveItemDialog);
-bindSpendingDialogBackdropClose(incentiveItemDialog, closeIncentiveItemDialog);
-incentiveItemDialog?.addEventListener('close', syncSpendingBodyDialogState);
-incentiveItemForm?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  try {
-    saveIncentiveItem();
-    closeIncentiveItemDialog();
-    setSpendingSyncStatus('激励计数已保存；如需保留，请导出 JSON。', 'success');
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    setSpendingSyncStatus(`保存失败：${message}`, 'error');
-    alert(`保存失败：${message}`);
-  }
-});
-incentiveItemDeleteButton?.addEventListener('click', () => {
-  if (!window.confirm('确定删除这条激励计数吗？')) return;
-  deleteIncentiveItem();
-  closeIncentiveItemDialog();
-  setSpendingSyncStatus('激励计数已删除；如需保留，请导出 JSON。', 'success');
-});
+  GenshinLog.spending.mount = (root) => {
+    if (mounted.has(root)) return mounted.get(root);
+    root.hidden = false;
 
-function mainSpending() {
-  checkSpendingStorageAvailability();
-  try {
-    currentSpendingData = loadStoredSpendingData() || buildSpendingTemplateData();
-    baselineSpendingData = loadStoredSpendingBaseline();
-    const storedMeta = loadStoredSpendingMeta();
-    spendingDirty = Boolean(storedMeta?.isDirty);
-    currentSpendingFileName = storedMeta?.fileName ?? (baselineSpendingData ? '浏览器缓存' : '未加载');
-  } catch {
-    currentSpendingData = buildSpendingTemplateData();
-    baselineSpendingData = null;
-    currentSpendingFileName = '未加载';
-    spendingDirty = false;
-  }
-  rerenderSpending();
-  updateSpendingCurrentFileLabel();
-  updateSpendingDirtyIndicator();
-}
+    const view = { root, state: {} };
+    view.core = GenshinLog.spending.core(view);
+    view.rendering = GenshinLog.spending.rendering(view);
+    view.editor = GenshinLog.spending.editor(view);
+    const app = createApp(view);
+    GenshinLog.shared.bindMobileMenu(root, {
+      mobileExport: view.core.mobileDownloadCurrentTrigger,
+      exportButton: view.core.downloadCurrentTrigger,
+    });
+    app.bindEvents();
+    app.loadCache();
+    app.render();
 
-mainSpending();
+    const controller = {
+      show() { root.hidden = false; },
+    };
+    mounted.set(root, controller);
+    return controller;
+  };
+})();

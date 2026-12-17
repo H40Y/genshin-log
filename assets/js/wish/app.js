@@ -1,314 +1,322 @@
-function applyPendingUigfReview() {
-  if (!pendingUigfReview) {
-    throw new Error('当前没有待应用的 UIGF 导入结果。');
-  }
+'use strict';
 
-  const baseData = currentData ?? pendingUigfReview.initialData;
-  if (!baseData) throw new Error('UIGF 初始化数据不可用，请重新导入。');
+(() => {
+  function createApp(view) {
+    const { root, state, core, timeline, editor, importExport } = view;
+    const { shared } = GenshinLog;
 
-  const { failed } = summarizeUigfResult(pendingUigfReview.checks, pendingUigfReview.diffs);
-  if (failed.length > 0) {
-    throw new Error('当前存在 offset 校验失败，不能应用。');
-  }
+    function bindEvents() {
+      core.uploadBtn?.addEventListener('click', () => {
+        core.uploadInput?.click();
+      });
 
-  syncUigfSupplementalInputs(pendingUigfReview);
+      core.uigfBtn?.addEventListener('click', () => {
+        core.uigfInput?.click();
+      });
 
-  const next = cloneData(baseData);
-  pendingUigfReview.diffs.forEach((diff) => applyDiff(next, diff));
-  currentData = validateAndNormalizeData(next);
-  if (pendingUigfReview.isInitialization) {
-    baselineData = cloneData(baseData);
-    currentFileName = `${pendingUigfReview.fileName}（UIGF 初始化）`;
-    currentPages = Object.fromEntries(BANNERS.map((banner) => [banner.key, 1]));
-    persistBaselineData();
-    updateCurrentFileLabel();
-  }
-  markEdited();
-  rerender();
+      core.uploadInput?.addEventListener('change', async () => {
+        const file = core.uploadInput.files?.[0];
+        if (!file) return;
 
-  const summary = summarizeUigfResult(pendingUigfReview.checks, pendingUigfReview.diffs).count;
-  pendingUigfReview = null;
-  closeUigfReviewDialog();
-  return summary;
-}
+        try {
+          core.setSyncStatus('正在读取主 JSON…');
+          await importExport.importFromFile(file);
+          core.setSyncStatus(state.storageAvailable ? 'JSON 已加载。' : 'JSON 已加载（当前浏览器禁用了本地缓存）。', 'success');
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          core.setSyncStatus(`加载失败：${msg}`, 'error');
+          alert(`加载失败：${msg}`);
+        } finally {
+          core.uploadInput.value = '';
+        }
+      });
 
-function bindDialogBackdropClose(dialog, onClose) {
-  let backdropPointerId = null;
+      core.uigfInput?.addEventListener('change', async () => {
+        const file = core.uigfInput.files?.[0];
+        if (!file) return;
 
-  function isBackdropPointer(event) {
-    if (event.target !== dialog) return false;
-    const rect = dialog.getBoundingClientRect();
-    const pointerInside = event.clientX >= rect.left
-      && event.clientX <= rect.right
-      && event.clientY >= rect.top
-      && event.clientY <= rect.bottom;
-    return !pointerInside;
-  }
+        try {
+          core.setSyncStatus('正在分析 UIGF 导入结果…');
+          state.pendingUigfReview = await importExport.analyzeUigfFromFile(file);
+          importExport.renderUigfReviewPanel(state.pendingUigfReview);
+          core.uigfReviewDialog.showModal();
+          editor.syncBodyDialogState();
+          core.setSyncStatus('UIGF 分析完成，请确认是否应用。', 'success');
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          core.setSyncStatus(`UIGF 导入失败：${msg}`, 'error');
+          alert(`UIGF 导入失败：${msg}`);
+        } finally {
+          core.uigfInput.value = '';
+        }
+      });
 
-  dialog?.addEventListener('pointerdown', (event) => {
-    backdropPointerId = isBackdropPointer(event) ? event.pointerId : null;
-  });
-  dialog?.addEventListener('pointerup', (event) => {
-    const shouldClose = backdropPointerId === event.pointerId && isBackdropPointer(event);
-    backdropPointerId = null;
-    if (shouldClose) onClose();
-  });
-  dialog?.addEventListener('pointercancel', () => { backdropPointerId = null; });
-  dialog?.addEventListener('close', () => { backdropPointerId = null; });
-}
+      core.templateBtn?.addEventListener('click', () => {
+        shared.downloadJsonFile(root.ownerDocument, importExport.buildTemplateData(), 'wish-data.schema-v4.template.json');
+        core.setSyncStatus('模板已下载。', 'success');
+      });
 
-uploadBtn?.addEventListener('click', () => {
-  uploadInput?.click();
-});
+      core.exportBtn?.addEventListener('click', () => {
+        if (!state.currentData) {
+          core.setSyncStatus('当前没有可导出的数据。', 'error');
+          return;
+        }
 
-uigfBtn?.addEventListener('click', () => {
-  uigfInput?.click();
-});
+        shared.downloadJsonFile(root.ownerDocument, core.cloneData(state.currentData), `wish-data.${shared.formatExportDate()}.json`);
+        core.setDirty(false);
+        core.persistSnapshot();
+        core.setSyncStatus('导出完成。', 'success');
+      });
 
-uploadInput?.addEventListener('change', async () => {
-  const file = uploadInput.files?.[0];
-  if (!file) return;
+      core.resetBtn?.addEventListener('click', () => {
+        if (!state.currentData) {
+          core.setSyncStatus('当前没有已加载的数据。');
+          return;
+        }
 
-  try {
-    setSyncStatus('正在读取主 JSON…');
-    await importFromFile(file);
-    setSyncStatus(storageAvailable ? 'JSON 已加载。' : 'JSON 已加载（当前浏览器禁用了本地缓存）。', 'success');
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    setSyncStatus(`加载失败：${msg}`, 'error');
-    alert(`加载失败：${msg}`);
-  } finally {
-    uploadInput.value = '';
-  }
-});
+        const confirmed = window.confirm('确定清除当前浏览器里保存的数据吗？');
+        if (!confirmed) return;
 
-uigfInput?.addEventListener('change', async () => {
-  const file = uigfInput.files?.[0];
-  if (!file) return;
+        state.currentData = null;
+        state.baselineData = null;
+        state.pendingUigfReview = null;
+        state.currentFileName = '未加载';
+        state.currentPages = Object.fromEntries(core.BANNERS.map((banner) => [banner.key, 1]));
+        core.setDirty(false);
+        core.clearPersistedData();
+        core.updateCurrentFileLabel();
+        core.setSyncStatus('已清除本地缓存数据。', 'success');
+        core.rerender();
+      });
 
-  try {
-    setSyncStatus('正在分析 UIGF 导入结果…');
-    pendingUigfReview = await analyzeUigfFromFile(file);
-    renderUigfReviewPanel(pendingUigfReview);
-    uigfReviewDialog.showModal();
-    syncBodyDialogState();
-    setSyncStatus('UIGF 分析完成，请确认是否应用。', 'success');
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    setSyncStatus(`UIGF 导入失败：${msg}`, 'error');
-    alert(`UIGF 导入失败：${msg}`);
-  } finally {
-    uigfInput.value = '';
-  }
-});
+      core.sampleBtn?.addEventListener('click', () => {
+        const sampleData = importExport.buildTemplateData();
+        sampleData.wishData.standard.totalPulls = 80;
+        sampleData.wishData.standard.fiveStarHistory = [
+          {
+            id: 'standard-80',
+            pullIndex: 80,
+            time: null,
+            itemName: '刻晴',
+            itemType: '角色',
+            resultType: 'off-banner',
+            capturingRadiance: null,
+            pullVersion: null,
+            source: 'manual',
+          },
+        ];
+        sampleData.wishData.limitedCharacter.totalPulls = 160;
+        sampleData.wishData.limitedCharacter.fiveStarHistory = [
+          {
+            id: 'limitedCharacter-75',
+            pullIndex: 75,
+            time: null,
+            itemName: '迪卢克',
+            itemType: '角色',
+            resultType: 'off-banner',
+            capturingRadiance: null,
+            pullVersion: { label: '5.6', group: '5.6.0' },
+            source: 'manual',
+          },
+          {
+            id: 'limitedCharacter-152',
+            pullIndex: 152,
+            time: null,
+            itemName: '爱可菲',
+            itemType: '角色',
+            resultType: 'up',
+            capturingRadiance: false,
+            pullVersion: { label: '5.6', group: '5.6.0' },
+            source: 'manual',
+          },
+        ];
+        sampleData.wishData.limitedWeapon.totalPulls = 70;
+        sampleData.wishData.limitedWeapon.fiveStarHistory = [
+          {
+            id: 'limitedWeapon-63',
+            pullIndex: 63,
+            time: null,
+            itemName: '香韵奏者',
+            itemType: '武器',
+            resultType: 'up',
+            capturingRadiance: null,
+            pullVersion: { label: '5.6', group: '5.6.0' },
+            source: 'manual',
+          },
+        ];
 
-templateBtn?.addEventListener('click', () => {
-  downloadJsonFile(buildTemplateData(), 'wish-data.schema-v4.template.json');
-  setSyncStatus('模板已下载。', 'success');
-});
+        state.currentData = core.validateAndNormalizeData(sampleData);
+        state.baselineData = core.cloneData(state.currentData);
+        state.currentFileName = '内置示例数据';
+        state.currentPages = Object.fromEntries(core.BANNERS.map((banner) => [banner.key, 1]));
+        core.setDirty(false);
+        core.persistBaselineData();
+        core.persistSnapshot();
+        core.updateCurrentFileLabel();
+        core.setSyncStatus(state.storageAvailable ? '已加载示例数据。' : '已加载示例数据（当前浏览器禁用了本地缓存）。', 'success');
+        core.rerender();
+      });
 
-exportBtn?.addEventListener('click', () => {
-  if (!currentData) {
-    setSyncStatus('当前没有可导出的数据。', 'error');
-    return;
-  }
+      core.editCancelMobileBtn?.addEventListener('click', () => {
+        editor.closeEditDialog();
+      });
 
-  downloadJsonFile(cloneData(currentData), `wish-data.${formatExportDate()}.json`);
-  setDirty(false);
-  persistSnapshot();
-  setSyncStatus('导出完成。', 'success');
-});
+      shared.bindDialogBackdropClose(core.editDialog, editor.closeEditDialog);
+      core.editDialog?.addEventListener('close', editor.syncBodyDialogState);
+      core.totalPullsCancelMobileBtn?.addEventListener('click', () => {
+        editor.closeTotalPullsDialog();
+      });
 
-resetBtn?.addEventListener('click', () => {
-  if (!currentData) {
-    setSyncStatus('当前没有已加载的数据。');
-    return;
-  }
+      shared.bindDialogBackdropClose(core.totalPullsDialog, editor.closeTotalPullsDialog);
+      core.totalPullsDialog?.addEventListener('close', editor.syncBodyDialogState);
+      shared.bindDialogBackdropClose(core.characterPullDialog, () => core.characterPullDialog.close());
+      core.characterPullDialog?.addEventListener('close', editor.syncBodyDialogState);
+      core.uigfReviewCloseBtn?.addEventListener('click', () => {
+        editor.closeUigfReviewDialog();
+      });
 
-  const confirmed = window.confirm('确定清除当前浏览器里保存的数据吗？');
-  if (!confirmed) return;
+      shared.bindDialogBackdropClose(core.uigfReviewDialog, editor.closeUigfReviewDialog);
+      core.uigfReviewDialog?.addEventListener('close', editor.syncBodyDialogState);
+      core.editForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        try {
+          editor.saveEditedRecord();
+          editor.closeEditDialog();
+          core.setSyncStatus('修改已写入当前页面数据；如需保留，请导出 JSON。', 'success');
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          core.setSyncStatus(`保存失败：${msg}`, 'error');
+          alert(`保存失败：${msg}`);
+        }
+      });
 
-  currentData = null;
-  baselineData = null;
-  pendingUigfReview = null;
-  currentFileName = '未加载';
-  currentPages = Object.fromEntries(BANNERS.map((banner) => [banner.key, 1]));
-  setDirty(false);
-  clearPersistedData();
-  updateCurrentFileLabel();
-  setSyncStatus('已清除本地缓存数据。', 'success');
-  rerender();
-});
+      core.editDeleteBtn?.addEventListener('click', () => {
+        const confirmed = window.confirm('确定删除这条 5★ 记录吗？');
+        if (!confirmed) return;
 
-sampleBtn?.addEventListener('click', () => {
-  const sampleData = buildTemplateData();
-  sampleData.wishData.standard.totalPulls = 80;
-  sampleData.wishData.standard.fiveStarHistory = [
-    {
-      id: 'standard-80',
-      pullIndex: 80,
-      time: null,
-      itemName: '刻晴',
-      itemType: '角色',
-      resultType: 'off-banner',
-      capturingRadiance: null,
-      pullVersion: null,
-      source: 'manual',
-    },
-  ];
-  sampleData.wishData.limitedCharacter.totalPulls = 160;
-  sampleData.wishData.limitedCharacter.fiveStarHistory = [
-    {
-      id: 'limitedCharacter-75',
-      pullIndex: 75,
-      time: null,
-      itemName: '迪卢克',
-      itemType: '角色',
-      resultType: 'off-banner',
-      capturingRadiance: null,
-      pullVersion: { label: '5.6', group: '5.6.0' },
-      source: 'manual',
-    },
-    {
-      id: 'limitedCharacter-152',
-      pullIndex: 152,
-      time: null,
-      itemName: '爱可菲',
-      itemType: '角色',
-      resultType: 'up',
-      capturingRadiance: false,
-      pullVersion: { label: '5.6', group: '5.6.0' },
-      source: 'manual',
-    },
-  ];
-  sampleData.wishData.limitedWeapon.totalPulls = 70;
-  sampleData.wishData.limitedWeapon.fiveStarHistory = [
-    {
-      id: 'limitedWeapon-63',
-      pullIndex: 63,
-      time: null,
-      itemName: '香韵奏者',
-      itemType: '武器',
-      resultType: 'up',
-      capturingRadiance: null,
-      pullVersion: { label: '5.6', group: '5.6.0' },
-      source: 'manual',
-    },
-  ];
+        editor.deleteEditedRecord();
+        editor.closeEditDialog();
+        core.setSyncStatus('条目已从当前页面数据中删除；如需保留，请导出 JSON。', 'success');
+      });
 
-  currentData = validateAndNormalizeData(sampleData);
-  baselineData = cloneData(currentData);
-  currentFileName = '内置示例数据';
-  currentPages = Object.fromEntries(BANNERS.map((banner) => [banner.key, 1]));
-  setDirty(false);
-  persistBaselineData();
-  persistSnapshot();
-  updateCurrentFileLabel();
-  setSyncStatus(storageAvailable ? '已加载示例数据。' : '已加载示例数据（当前浏览器禁用了本地缓存）。', 'success');
-  rerender();
-});
+      core.totalPullsForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        try {
+          editor.saveTotalPulls();
+          editor.closeTotalPullsDialog();
+          core.setSyncStatus('总抽数已写入当前页面数据；如需保留，请导出 JSON。', 'success');
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          core.setSyncStatus(`保存失败：${msg}`, 'error');
+          alert(`保存失败：${msg}`);
+        }
+      });
 
-editCancelMobileBtn?.addEventListener('click', () => {
-  closeEditDialog();
-});
+      core.uigfReviewForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        try {
+          const summary = applyPendingUigfReview();
+          core.setSyncStatus(`UIGF 已应用：新增 4★ ${summary.newFourStars} 条，新增 5★ ${summary.newFiveStars} 条，修补 5★ ${summary.patchFiveStars} 条。`, 'success');
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          core.setSyncStatus(`应用失败：${msg}`, 'error');
+          alert(`应用失败：${msg}`);
+        }
+      });
 
-bindDialogBackdropClose(editDialog, closeEditDialog);
-editDialog?.addEventListener('close', syncBodyDialogState);
-
-totalPullsCancelMobileBtn?.addEventListener('click', () => {
-  closeTotalPullsDialog();
-});
-
-bindDialogBackdropClose(totalPullsDialog, closeTotalPullsDialog);
-totalPullsDialog?.addEventListener('close', syncBodyDialogState);
-
-bindDialogBackdropClose(characterPullDialog, () => characterPullDialog.close());
-characterPullDialog?.addEventListener('close', syncBodyDialogState);
-
-uigfReviewCloseBtn?.addEventListener('click', () => {
-  closeUigfReviewDialog();
-});
-
-bindDialogBackdropClose(uigfReviewDialog, closeUigfReviewDialog);
-uigfReviewDialog?.addEventListener('close', syncBodyDialogState);
-
-editForm?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  try {
-    saveEditedRecord();
-    closeEditDialog();
-    setSyncStatus('修改已写入当前页面数据；如需保留，请导出 JSON。', 'success');
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    setSyncStatus(`保存失败：${msg}`, 'error');
-    alert(`保存失败：${msg}`);
-  }
-});
-
-editDeleteBtn?.addEventListener('click', () => {
-  const confirmed = window.confirm('确定删除这条 5★ 记录吗？');
-  if (!confirmed) return;
-
-  deleteEditedRecord();
-  closeEditDialog();
-  setSyncStatus('条目已从当前页面数据中删除；如需保留，请导出 JSON。', 'success');
-});
-
-totalPullsForm?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  try {
-    saveTotalPulls();
-    closeTotalPullsDialog();
-    setSyncStatus('总抽数已写入当前页面数据；如需保留，请导出 JSON。', 'success');
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    setSyncStatus(`保存失败：${msg}`, 'error');
-    alert(`保存失败：${msg}`);
-  }
-});
-
-uigfReviewForm?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  try {
-    const summary = applyPendingUigfReview();
-    setSyncStatus(`UIGF 已应用：新增 4★ ${summary.newFourStars} 条，新增 5★ ${summary.newFiveStars} 条，修补 5★ ${summary.patchFiveStars} 条。`, 'success');
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    setSyncStatus(`应用失败：${msg}`, 'error');
-    alert(`应用失败：${msg}`);
-  }
-});
-
-window.addEventListener('scroll', hideTimelineTooltip, { passive: true });
-window.addEventListener('resize', hideTimelineTooltip);
-
-function main() {
-  checkStorageAvailability();
-
-  try {
-    const storedData = loadStoredData();
-    const storedBaseline = loadStoredBaselineData();
-    const storedMeta = loadStoredMeta();
-    if (storedData) {
-      currentData = storedData;
-      baselineData = storedBaseline ? cloneData(storedBaseline) : cloneData(storedData);
-      currentFileName = storedMeta?.fileName ?? '浏览器缓存';
-      setDirty(Boolean(storedMeta?.isDirty));
-      updateCurrentFileLabel();
-    } else {
-      currentFileName = '未加载';
-      setDirty(false);
-      updateCurrentFileLabel();
+      window.addEventListener('scroll', timeline.hideTimelineTooltip, { passive: true });
+      window.addEventListener('resize', timeline.hideTimelineTooltip);
     }
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    currentFileName = '未加载';
-    setDirty(false);
-    updateCurrentFileLabel();
-    setSyncStatus(`浏览器缓存已损坏，已重置：${msg}`, 'error');
+
+    function applyPendingUigfReview() {
+      if (!state.pendingUigfReview) {
+        throw new Error('当前没有待应用的 UIGF 导入结果。');
+      }
+
+      const baseData = state.currentData ?? state.pendingUigfReview.initialData;
+      if (!baseData) throw new Error('UIGF 初始化数据不可用，请重新导入。');
+
+      const { failed } = importExport.summarizeUigfResult(state.pendingUigfReview.checks, state.pendingUigfReview.diffs);
+      if (failed.length > 0) {
+        throw new Error('当前存在 offset 校验失败，不能应用。');
+      }
+
+      importExport.syncUigfSupplementalInputs(state.pendingUigfReview);
+
+      const next = core.cloneData(baseData);
+      state.pendingUigfReview.diffs.forEach((diff) => importExport.applyDiff(next, diff));
+      state.currentData = core.validateAndNormalizeData(next);
+      if (state.pendingUigfReview.isInitialization) {
+        state.baselineData = core.cloneData(baseData);
+        state.currentFileName = `${state.pendingUigfReview.fileName}（UIGF 初始化）`;
+        state.currentPages = Object.fromEntries(core.BANNERS.map((banner) => [banner.key, 1]));
+        core.persistBaselineData();
+        core.updateCurrentFileLabel();
+      }
+      core.markEdited();
+      core.rerender();
+
+      const summary = importExport.summarizeUigfResult(state.pendingUigfReview.checks, state.pendingUigfReview.diffs).count;
+      state.pendingUigfReview = null;
+      editor.closeUigfReviewDialog();
+      return summary;
+    }
+
+    function loadCache() {
+      core.checkStorageAvailability();
+
+      try {
+        const storedData = core.loadStoredData();
+        const storedBaseline = core.loadStoredBaselineData();
+        const storedMeta = core.loadStoredMeta();
+        if (storedData) {
+          state.currentData = storedData;
+          state.baselineData = storedBaseline ? core.cloneData(storedBaseline) : core.cloneData(storedData);
+          state.currentFileName = storedMeta?.fileName ?? '浏览器缓存';
+          core.setDirty(Boolean(storedMeta?.isDirty));
+          core.updateCurrentFileLabel();
+        } else {
+          state.currentFileName = '未加载';
+          core.setDirty(false);
+          core.updateCurrentFileLabel();
+        }
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        state.currentFileName = '未加载';
+        core.setDirty(false);
+        core.updateCurrentFileLabel();
+        core.setSyncStatus(`浏览器缓存已损坏，已重置：${msg}`, 'error');
+      }
+
+    }
+
+    return { bindEvents, loadCache, render: core.rerender };
   }
 
-  rerender();
-}
+  const mounted = new WeakMap();
 
-main();
+  GenshinLog.wish.mount = (root) => {
+    if (mounted.has(root)) return mounted.get(root);
+    root.hidden = false;
+
+    const view = { root, state: {} };
+    view.core = GenshinLog.wish.core(view);
+    view.dashboard = GenshinLog.wish.dashboard(view);
+    view.timeline = GenshinLog.wish.timeline(view);
+    view.characterOverview = GenshinLog.wish.characterOverview(view);
+    view.history = GenshinLog.wish.history(view);
+    view.editor = GenshinLog.wish.editor(view);
+    view.importExport = GenshinLog.wish.importExport(view);
+    const app = createApp(view);
+    GenshinLog.shared.bindMobileMenu(root);
+    app.bindEvents();
+    app.loadCache();
+    app.render();
+
+    const controller = {
+      show() { root.hidden = false; },
+    };
+    mounted.set(root, controller);
+    return controller;
+  };
+})();

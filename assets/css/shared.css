@@ -1,0 +1,188 @@
+:root:has([data-genshin-view]) {
+  --bg: #0b1020;
+  --panel: #151b2f;
+  --panel-soft: #1c2440;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #eef2ff;
+  --muted: #a7b0d0;
+  --accent: #8ea6ff;
+  --accent-soft: rgba(142, 166, 255, 0.14);
+  --warning: #f7d774;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+  font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+:where([data-genshin-view], [data-genshin-view] *) { box-sizing: border-box; }
+
+html:has([data-genshin-view]) { scrollbar-gutter: stable; }
+
+body:has([data-genshin-view]) { margin: 0; color: var(--text); background: linear-gradient(180deg, #0a0f1d 0%, #10172b 100%); }
+
+:where([data-genshin-view]) .app-shell { min-height: 100vh; max-width: 1440px; margin: 0 auto; padding: 24px; }
+
+:where([data-genshin-view]) .topbar { margin-bottom: 28px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+
+:where([data-genshin-view]) .topbar-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+
+:where([data-genshin-view]) .tools-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+:where([data-genshin-view]) .tools-actions-top { justify-content: flex-end; }
+
+:where([data-genshin-view]) .mobile-more-actions, :where([data-genshin-view]) .mobile-more-panel { display: contents; }
+
+:where([data-genshin-view]) .tools-actions .mobile-more-trigger { display: none; }
+
+:where([data-genshin-view]) .tools-actions .mobile-export-proxy { display: none; }
+
+:where([data-genshin-view]) .mobile-action-label { display: none; }
+
+:is(#precious-upload-trigger, #spending-upload-trigger) { order: 1; }
+
+:is(#precious-download-template, #spending-download-template) { order: 2; }
+
+:is(#precious-download-current, #spending-download-current) { order: 3; }
+
+:is(#precious-load-sample, #spending-load-sample) { order: 4; }
+
+:is(#precious-clear-local-data, #spending-clear-local-data) { order: 5; }
+
+:where([data-genshin-view]) .current-file-label, :where([data-genshin-view]) .dirty-indicator, :where([data-genshin-view]) .sync-status { font-size: 13px; line-height: 1.5; text-align: right; }
+
+:where([data-genshin-view]) .current-file-label { color: var(--text); }
+
+:where([data-genshin-view]) .dirty-indicator { color: var(--warning); }
+
+:where([data-genshin-view]) .sync-status { color: var(--muted); }
+
+:where([data-genshin-view]) .sync-status[data-type="success"] { color: #98f5b3; }
+
+:where([data-genshin-view]) .sync-status[data-type="error"] { color: #ff9ca8; }
+
+:where([data-genshin-view]) .eyebrow { font-size: 12px; color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px; }
+
+:where([data-genshin-view]) .topbar h1 { margin: 0; font-size: 34px; }
+
+:where([data-genshin-view]) .section { margin-bottom: 28px; }
+
+:where([data-genshin-view]) .section-header { margin-bottom: 16px; }
+
+:where([data-genshin-view]) .section-header h2 { margin: 0; font-size: 22px; }
+
+:where([data-genshin-view]) .grid { display: grid; gap: 16px; }
+
+:where([data-genshin-view]) .grid.cards-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+:where([data-genshin-view]) .form-span-2 { grid-column: 1 / -1; }
+
+:where([data-genshin-view]) .card, :where([data-genshin-view]) .subcard { background: rgba(21, 27, 47, 0.95); border: 1px solid var(--border); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); }
+
+:where([data-genshin-view]) .subcard { background: var(--panel-soft); box-shadow: none; }
+
+:where([data-genshin-view]) .landing-card { padding: 28px; }
+
+:where([data-genshin-view]) .landing-card h2 { margin: 0 0 12px; font-size: 26px; }
+
+:where([data-genshin-view]) .landing-card p { margin: 0; color: var(--muted); line-height: 1.8; }
+
+:where([data-genshin-view]) .landing-actions { margin-top: 20px; }
+
+:where([data-genshin-view]) .landing-badge { display: inline-flex; align-items: center; padding: 6px 10px; margin-bottom: 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
+
+:where([data-genshin-view="precious"], [data-genshin-view="spending"]) .icon-button { width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--border); background: var(--accent-soft); color: var(--text); font: inherit; font-size: 22px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+
+:where([data-genshin-view]) .meta-box { background: var(--panel-soft); border-radius: 14px; padding: 12px; }
+
+:where([data-genshin-view]) .meta-box-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+
+:where([data-genshin-view]) .meta-box-value { font-size: 20px; font-weight: 700; }
+
+:where([data-genshin-view]) .table-wrap { overflow: auto; }
+
+:where([data-genshin-view]) table { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+:where([data-genshin-view]) th, :where([data-genshin-view]) td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+
+:where([data-genshin-view]) th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: rgba(21,27,47,0.98); }
+
+:where([data-genshin-view]) tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+:where([data-genshin-view]) .table-button, :where([data-genshin-view]) .primary-button, :where([data-genshin-view]) .ghost-button { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; cursor: pointer; font: inherit; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+
+:where([data-genshin-view]) .table-button, :where([data-genshin-view]) .ghost-button { background: transparent; color: var(--text); }
+
+:where([data-genshin-view]) .primary-button { background: var(--accent-soft); color: var(--text); }
+
+:where([data-genshin-view]) .action-button.is-highlighted { background: var(--accent-soft); color: var(--text); }
+
+:where([data-genshin-view]) .danger-button { border-color: rgba(255, 120, 120, 0.24); background: rgba(255, 120, 120, 0.12); color: #ffd5d8; }
+
+:where([data-genshin-view]) .danger-button:hover { background: rgba(255, 120, 120, 0.18); }
+
+:where([data-genshin-view]) .compact-button { min-height: 36px; padding: 6px 10px; font-size: 13px; }
+
+:where([data-genshin-view]) .edit-dialog { width: min(760px, calc(100vw - 24px)); border: 1px solid var(--border); border-radius: 20px; background: var(--panel); color: var(--text); padding: 0; }
+
+:where([data-genshin-view]) .edit-dialog::backdrop { background: rgba(0,0,0,0.45); }
+
+:where([data-genshin-view]) .edit-form { padding: 20px; }
+
+:where([data-genshin-view]) .dialog-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+
+:where([data-genshin-view]) .dialog-header h3 { margin: 0; }
+
+:where([data-genshin-view]) .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+:where([data-genshin-view]) label { display: grid; gap: 8px; color: var(--muted); font-size: 13px; }
+
+:where([data-genshin-view]) input, :where([data-genshin-view]) select { width: 100%; min-height: 40px; height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-soft); color: var(--text); font: inherit; line-height: 1.2; }
+
+:where([data-genshin-view]) select { appearance: none; -webkit-appearance: none; -moz-appearance: none; }
+
+:where([data-genshin-view]) input[readonly] { color: var(--text); background: rgba(255,255,255,0.035); cursor: default; }
+
+:where([data-genshin-view]) .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+:where([data-genshin-view]) .mobile-dialog-cancel { display: none; }
+
+html.dialog-open:has([data-genshin-view]), body.dialog-open:has([data-genshin-view]) { overflow: hidden; }
+
+:where([data-genshin-view="precious"], [data-genshin-view="spending"]) .empty-state { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+@media (max-width: 1100px) {
+  :where([data-genshin-view]) .grid.cards-2 { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 760px) {
+  :where([data-genshin-view]) .app-shell { padding: 16px; }
+  :where([data-genshin-view]) .topbar { flex-direction: column; }
+  :where([data-genshin-view]) .topbar-actions { align-items: flex-start; width: 100%; }
+  :where([data-genshin-view]) .tools-actions-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; justify-content: flex-start; position: relative; width: 100%; }
+  :where([data-genshin-view]) .tools-actions-top > .action-button, :where([data-genshin-view]) .mobile-more-trigger { min-width: 0; width: 100%; padding-left: 10px; padding-right: 10px; }
+  :is(#precious-upload-trigger, #spending-upload-trigger) { order: 1; }
+  :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .tools-actions .mobile-export-proxy { display: inline-flex; order: 2; }
+  :is(#precious-download-current, #spending-download-current) { display: none; }
+  :where([data-genshin-view]) .mobile-more-actions { order: 3; }
+  :where([data-genshin-view]) .mobile-more-actions { display: block; position: relative; }
+  :where([data-genshin-view]) .tools-actions .mobile-more-trigger { display: inline-flex; justify-content: center; list-style: none; }
+  :where([data-genshin-view]) .desktop-action-label { display: none; }
+  :where([data-genshin-view]) .mobile-action-label { display: inline; }
+  :where([data-genshin-view]) .mobile-more-panel { display: none; }
+  :where([data-genshin-view]) .mobile-more-actions.is-open .mobile-more-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; display: grid; gap: 8px; width: min(260px, calc(100vw - 32px)); padding: 10px; border: 1px solid var(--border); border-radius: 14px; background: rgba(21, 27, 47, 0.98); box-shadow: var(--shadow); }
+  :where([data-genshin-view]) .mobile-more-panel .action-button { width: 100%; justify-content: flex-start; }
+  :where([data-genshin-view]) .sync-status, :where([data-genshin-view]) .current-file-label, :where([data-genshin-view]) .dirty-indicator { text-align: left; }
+  :where([data-genshin-view]) .grid.cards-2, :where([data-genshin-view]) .form-grid { grid-template-columns: 1fr; }
+  :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .icon-button { width: 38px; min-width: 38px; height: 38px; font-size: 24px; flex: 0 0 auto; }
+  :where([data-genshin-view]) .edit-dialog { border-radius: 18px; }
+  :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .edit-dialog { width: min(420px, calc(100vw - 20px)); }
+  :where([data-genshin-view]) .edit-form { padding: 18px; }
+  :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .dialog-header { display: block; margin-bottom: 16px; }
+  :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .dialog-header .ghost-button { display: none; }
+  :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .dialog-header h3 { font-size: 18px; line-height: 1.35; }
+  :where([data-genshin-view]) .dialog-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+  :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .dialog-actions .mobile-dialog-cancel { display: inline-flex; order: 2; }
+  :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .dialog-actions .primary-button { order: 3; }
+  :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .dialog-actions [id$="-delete"] { grid-column: 1 / -1; order: 1; }
+  :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .dialog-actions [id$="-delete"][style*="none"] { display: none !important; }
+  :where([data-genshin-view]) .dialog-actions > button { width: 100%; min-width: 0; }
+  :where([data-genshin-view]) .topbar h1 { font-size: 28px; }
+}

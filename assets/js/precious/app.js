@@ -1,122 +1,133 @@
-function rerenderPrecious() {
-  const data = getPreciousData();
-  preciousSection.innerHTML = '';
-  const hasRecords = PRECIOUS_MATERIALS.some((material) => {
-    const materialData = getPreciousMaterialData(material.key);
-    return materialData.versionIncomeRecords.length || materialData.otherIncomes.length || materialData.expenses.length;
-  });
-  if (!hasRecords) {
-    preciousSection.innerHTML = `<div class="card landing-card"><div class="landing-badge">贵重资源</div><h2>现在就可以开始</h2><p>你可以直接新增收入记录、下载模板、上传已有 JSON，或者先加载示例数据看看页面结构。</p><div class="tools-actions landing-actions"><button id="empty-download-template" class="ghost-button compact-button" type="button">下载模板</button><button id="empty-load-sample" class="ghost-button compact-button" type="button">加载示例数据</button><button id="empty-add-income" class="primary-button compact-button" type="button">新增收入</button></div></div>`;
-    preciousSection.querySelector('#empty-download-template')?.addEventListener('click', handleTemplateDownload);
-    preciousSection.querySelector('#empty-load-sample')?.addEventListener('click', handleLoadSample);
-    preciousSection.querySelector('#empty-add-income')?.addEventListener('click', () => openCreatePreciousIncomeDialog());
-    return;
+'use strict';
+
+(() => {
+  function createApp(view) {
+    const { root, state, core, rendering, editor } = view;
+    const { shared } = GenshinLog;
+
+    function bindEvents() {
+      core.uploadTrigger?.addEventListener('click', () => core.uploadInput?.click());
+      core.downloadTemplateTrigger?.addEventListener('click', core.handleTemplateDownload);
+      core.downloadCurrentTrigger?.addEventListener('click', core.handleExport);
+      core.loadSampleTrigger?.addEventListener('click', core.handleLoadSample);
+      core.clearLocalDataTrigger?.addEventListener('click', core.handleClearLocalData);
+      core.uploadInput?.addEventListener('change', async () => {
+        const file = core.uploadInput.files?.[0];
+        if (!file) return;
+        try {
+          state.currentPreciousData = core.validateAndNormalizePreciousData(JSON.parse(await file.text()));
+          state.baselinePreciousData = core.cloneData(state.currentPreciousData);
+          state.currentPreciousFileName = file.name || '已上传数据';
+          state.preciousDirty = false;
+          core.persistPreciousBaseline();
+          core.persistPreciousSnapshot();
+          rendering.rerenderPrecious();
+          core.updateCurrentFileLabel();
+          core.updateDirtyIndicator();
+          core.setSyncStatus('贵重资源 JSON 已加载。', 'success');
+        } catch (error) {
+          const msg = error instanceof Error ? error.message : String(error);
+          core.setSyncStatus(`加载失败：${msg}`, 'error');
+          alert(`加载失败：${msg}`);
+        } finally { core.uploadInput.value = ''; }
+      });
+
+      root.querySelector('[data-dialog-cancel="income"]')?.addEventListener('click', core.closePreciousIncomeDialog);
+      shared.bindDialogBackdropClose(core.preciousIncomeDialog, core.closePreciousIncomeDialog);
+      core.preciousIncomeDialog?.addEventListener('close', core.syncBodyDialogState);
+      core.preciousIncomeMaterialInput?.addEventListener('change', editor.syncIncomeDialogFields);
+      core.preciousIncomeSourceInput?.addEventListener('change', editor.syncIncomeDialogFields);
+      core.preciousIncomeForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        try { editor.savePreciousIncome(); core.closePreciousIncomeDialog(); core.setSyncStatus('收入记录已保存；如需保留，请导出 JSON。', 'success'); }
+        catch (error) { const msg = error instanceof Error ? error.message : String(error); core.setSyncStatus(`保存失败：${msg}`, 'error'); alert(`保存失败：${msg}`); }
+      });
+
+      core.preciousIncomeDeleteBtn?.addEventListener('click', () => {
+        if (!window.confirm('确定删除这条收入记录吗？')) return;
+        editor.deletePreciousIncome();
+        core.closePreciousIncomeDialog();
+        core.setSyncStatus('收入记录已删除；如需保留，请导出 JSON。', 'success');
+      });
+
+      core.versionPickerEditorSave?.addEventListener('click', () => {
+        try {
+          editor.saveVersionPickerEditEntry();
+          editor.savePreciousIncome();
+          editor.closeVersionPickerDialog();
+          core.closePreciousIncomeDialog();
+          core.setSyncStatus('收入记录已保存；如需保留，请导出 JSON。', 'success');
+        } catch (error) { const msg = error instanceof Error ? error.message : String(error); core.setSyncStatus(`保存失败：${msg}`, 'error'); alert(`保存失败：${msg}`); }
+      });
+
+      root.querySelector('[data-dialog-cancel="expense"]')?.addEventListener('click', core.closePreciousExpenseDialog);
+      shared.bindDialogBackdropClose(core.preciousExpenseDialog, core.closePreciousExpenseDialog);
+      core.preciousExpenseDialog?.addEventListener('close', core.syncBodyDialogState);
+      core.preciousExpenseMaterialInput?.addEventListener('change', () => { editor.syncExpenseAmountBySelection(); editor.syncExpenseSetNameInput(); });
+      core.preciousExpenseSlotInput?.addEventListener('change', () => { editor.refreshExpenseMainStatOptions(core.preciousExpenseSlotInput.value); editor.syncExpenseAmountBySelection(); });
+      core.preciousExpenseForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        try { editor.savePreciousExpense(); core.closePreciousExpenseDialog(); core.setSyncStatus('支出记录已保存；如需保留，请导出 JSON。', 'success'); }
+        catch (error) { const msg = error instanceof Error ? error.message : String(error); core.setSyncStatus(`保存失败：${msg}`, 'error'); alert(`保存失败：${msg}`); }
+      });
+
+      core.preciousExpenseDeleteBtn?.addEventListener('click', () => {
+        if (!window.confirm('确定删除这条支出记录吗？')) return;
+        editor.deletePreciousExpense();
+        core.closePreciousExpenseDialog();
+        core.setSyncStatus('支出记录已删除；如需保留，请导出 JSON。', 'success');
+      });
+
+      core.preciousExpenseVersionTrigger?.addEventListener('click', () => editor.openVersionPickerDialog('expense'));
+      shared.bindDialogBackdropClose(core.versionPickerDialog, editor.closeVersionPickerDialog);
+      core.versionPickerDialog?.addEventListener('close', () => { state.activeVersionPickerTarget = null; state.versionPickerMode = 'select'; core.syncBodyDialogState(); });
+    }
+
+    function loadCache() {
+      core.checkStorageAvailability();
+      editor.populateExpenseSlotOptions('生之花');
+      try {
+        state.currentPreciousData = core.loadStoredPreciousData() || core.buildPreciousTemplateData();
+        state.baselinePreciousData = core.loadStoredPreciousBaseline();
+        const storedMeta = core.loadStoredMeta(core.PRECIOUS_STORAGE_META_KEY);
+        state.preciousDirty = Boolean(storedMeta?.isDirty);
+        state.currentPreciousFileName = storedMeta?.fileName ?? (state.baselinePreciousData ? '浏览器缓存' : '未加载');
+      } catch {
+        state.currentPreciousData = core.buildPreciousTemplateData();
+        state.baselinePreciousData = null;
+        state.currentPreciousFileName = '未加载';
+        state.preciousDirty = false;
+      }
+      core.updateCurrentFileLabel(); core.updateDirtyIndicator();
+    }
+
+    return { bindEvents, loadCache, render: rendering.rerenderPrecious };
   }
-  const statGrid = document.createElement('div'); statGrid.className = 'grid cards-2 precious-stat-shell'; PRECIOUS_MATERIALS.forEach((material) => statGrid.appendChild(buildPreciousStatCard(material.key))); preciousSection.appendChild(statGrid);
-  PRECIOUS_MATERIALS.forEach((material) => preciousSection.appendChild(buildPreciousMaterialBlock(material.key)));
-}
 
-function bindDialogBackdropClose(dialog, onClose) {
-  let backdropPointerId = null;
 
-  function isBackdropPointer(event) {
-    if (event.target !== dialog) return false;
-    const rect = dialog.getBoundingClientRect();
-    const pointerInside = event.clientX >= rect.left
-      && event.clientX <= rect.right
-      && event.clientY >= rect.top
-      && event.clientY <= rect.bottom;
-    return !pointerInside;
-  }
+  const mounted = new WeakMap();
 
-  dialog?.addEventListener('pointerdown', (event) => {
-    backdropPointerId = isBackdropPointer(event) ? event.pointerId : null;
-  });
-  dialog?.addEventListener('pointerup', (event) => {
-    const shouldClose = backdropPointerId === event.pointerId && isBackdropPointer(event);
-    backdropPointerId = null;
-    if (shouldClose) onClose();
-  });
-  dialog?.addEventListener('pointercancel', () => { backdropPointerId = null; });
-  dialog?.addEventListener('close', () => { backdropPointerId = null; });
-}
+  GenshinLog.precious.mount = (root) => {
+    if (mounted.has(root)) return mounted.get(root);
+    root.hidden = false;
 
-uploadTrigger?.addEventListener('click', () => uploadInput?.click());
-downloadTemplateTrigger?.addEventListener('click', handleTemplateDownload);
-downloadCurrentTrigger?.addEventListener('click', handleExport);
-loadSampleTrigger?.addEventListener('click', handleLoadSample);
-clearLocalDataTrigger?.addEventListener('click', handleClearLocalData);
+    const view = { root, state: {} };
+    view.core = GenshinLog.precious.core(view);
+    view.rendering = GenshinLog.precious.rendering(view);
+    view.editor = GenshinLog.precious.editor(view);
+    const app = createApp(view);
+    GenshinLog.shared.bindMobileMenu(root, {
+      mobileExport: view.core.mobileDownloadCurrentTrigger,
+      exportButton: view.core.downloadCurrentTrigger,
+    });
+    app.bindEvents();
+    app.loadCache();
+    app.render();
 
-uploadInput?.addEventListener('change', async () => {
-  const file = uploadInput.files?.[0]; if (!file) return;
-  try {
-    currentPreciousData = validateAndNormalizePreciousData(JSON.parse(await file.text())); baselinePreciousData = cloneData(currentPreciousData); currentPreciousFileName = file.name || '已上传数据'; preciousDirty = false; persistPreciousBaseline(); persistPreciousSnapshot(); rerenderPrecious(); updateCurrentFileLabel(); updateDirtyIndicator(); setSyncStatus('贵重资源 JSON 已加载。', 'success');
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error); setSyncStatus(`加载失败：${msg}`, 'error'); alert(`加载失败：${msg}`);
-  } finally { uploadInput.value = ''; }
-});
-
-document.querySelector('[data-dialog-cancel="income"]')?.addEventListener('click', closePreciousIncomeDialog);
-bindDialogBackdropClose(preciousIncomeDialog, closePreciousIncomeDialog);
-preciousIncomeDialog?.addEventListener('close', syncBodyDialogState);
-preciousIncomeMaterialInput?.addEventListener('change', syncIncomeDialogFields);
-preciousIncomeSourceInput?.addEventListener('change', syncIncomeDialogFields);
-preciousIncomeForm?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  try { savePreciousIncome(); closePreciousIncomeDialog(); setSyncStatus('收入记录已保存；如需保留，请导出 JSON。', 'success'); }
-  catch (error) { const msg = error instanceof Error ? error.message : String(error); setSyncStatus(`保存失败：${msg}`, 'error'); alert(`保存失败：${msg}`); }
-});
-preciousIncomeDeleteBtn?.addEventListener('click', () => {
-  if (!window.confirm('确定删除这条收入记录吗？')) return;
-  deletePreciousIncome(); closePreciousIncomeDialog(); setSyncStatus('收入记录已删除；如需保留，请导出 JSON。', 'success');
-});
-
-versionPickerEditorSave?.addEventListener('click', () => {
-  try {
-    saveVersionPickerEditEntry();
-    savePreciousIncome();
-    closeVersionPickerDialog();
-    closePreciousIncomeDialog();
-    setSyncStatus('收入记录已保存；如需保留，请导出 JSON。', 'success');
-  }
-  catch (error) { const msg = error instanceof Error ? error.message : String(error); setSyncStatus(`保存失败：${msg}`, 'error'); alert(`保存失败：${msg}`); }
-});
-
-document.querySelector('[data-dialog-cancel="expense"]')?.addEventListener('click', closePreciousExpenseDialog);
-bindDialogBackdropClose(preciousExpenseDialog, closePreciousExpenseDialog);
-preciousExpenseDialog?.addEventListener('close', syncBodyDialogState);
-preciousExpenseMaterialInput?.addEventListener('change', () => { syncExpenseAmountBySelection(); syncExpenseSetNameInput(); });
-preciousExpenseSlotInput?.addEventListener('change', () => { refreshExpenseMainStatOptions(preciousExpenseSlotInput.value); syncExpenseAmountBySelection(); });
-preciousExpenseForm?.addEventListener('submit', (event) => {
-  event.preventDefault();
-  try { savePreciousExpense(); closePreciousExpenseDialog(); setSyncStatus('支出记录已保存；如需保留，请导出 JSON。', 'success'); }
-  catch (error) { const msg = error instanceof Error ? error.message : String(error); setSyncStatus(`保存失败：${msg}`, 'error'); alert(`保存失败：${msg}`); }
-});
-preciousExpenseDeleteBtn?.addEventListener('click', () => {
-  if (!window.confirm('确定删除这条支出记录吗？')) return;
-  deletePreciousExpense(); closePreciousExpenseDialog(); setSyncStatus('支出记录已删除；如需保留，请导出 JSON。', 'success');
-});
-
-function main() {
-  checkStorageAvailability(); populateExpenseSlotOptions('生之花');
-  try {
-    currentPreciousData = loadStoredPreciousData() || buildPreciousTemplateData();
-    baselinePreciousData = loadStoredPreciousBaseline();
-    const storedMeta = loadStoredMeta(PRECIOUS_STORAGE_META_KEY);
-    preciousDirty = Boolean(storedMeta?.isDirty);
-    currentPreciousFileName = storedMeta?.fileName ?? (baselinePreciousData ? '浏览器缓存' : '未加载');
-  }
-  catch {
-    currentPreciousData = buildPreciousTemplateData();
-    baselinePreciousData = null;
-    currentPreciousFileName = '未加载';
-    preciousDirty = false;
-  }
-  rerenderPrecious(); updateCurrentFileLabel(); updateDirtyIndicator();
-}
-
-main();
-
-preciousExpenseVersionTrigger?.addEventListener('click', () => openVersionPickerDialog('expense'));
-bindDialogBackdropClose(versionPickerDialog, closeVersionPickerDialog);
-versionPickerDialog?.addEventListener('close', () => { activeVersionPickerTarget = null; versionPickerMode = 'select'; syncBodyDialogState(); });
+    const controller = {
+      show() { root.hidden = false; },
+    };
+    mounted.set(root, controller);
+    return controller;
+  };
+})();

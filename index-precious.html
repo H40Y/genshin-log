@@ -4,223 +4,158 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>贵重资源</title>
-    <script>
-      const preciousAssetVersion = '20260821-2';
-      document.write(`<link rel="stylesheet" href="./assets/css/precious.css?v=${preciousAssetVersion}" />`);
-    </script>
+    <link rel="stylesheet" href="./assets/css/shared.css?v=20261217" />
+    <link rel="stylesheet" href="./assets/css/precious.css?v=20261217" />
   </head>
   <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <div>
-          <div class="eyebrow">MATERIAL</div>
-          <h1>贵重资源</h1>
-        </div>
-        <div class="topbar-actions">
-          <div class="tools-actions card tools-actions-top">
-            <button id="upload-trigger" class="ghost-button action-button" type="button">
-              <span class="desktop-action-label">上传 JSON</span>
-              <span class="mobile-action-label">上传</span>
-            </button>
-            <button id="mobile-download-current" class="ghost-button action-button mobile-export-proxy" type="button">导出</button>
-            <div class="mobile-more-actions is-open">
-              <button class="ghost-button action-button mobile-more-trigger" type="button" aria-expanded="false">更多</button>
-              <div class="mobile-more-panel">
-                <button id="download-template" class="ghost-button action-button" type="button">下载模板</button>
-                <button id="download-current" class="ghost-button action-button" type="button">导出当前数据</button>
-                <button id="load-sample" class="ghost-button action-button" type="button">加载示例</button>
-                <button id="clear-local-data" class="ghost-button action-button danger-button" type="button">清空本地数据</button>
+    <div data-genshin-view="precious">
+      <div class="app-shell">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">MATERIAL</div>
+            <h1>贵重资源</h1>
+          </div>
+          <div class="topbar-actions">
+            <div class="tools-actions card tools-actions-top">
+              <button id="precious-upload-trigger" class="ghost-button action-button" type="button">
+                <span class="desktop-action-label">上传 JSON</span>
+                <span class="mobile-action-label">上传</span>
+              </button>
+              <button id="precious-mobile-download-current" class="ghost-button action-button mobile-export-proxy" type="button">导出</button>
+              <div class="mobile-more-actions is-open">
+                <button class="ghost-button action-button mobile-more-trigger" type="button" aria-expanded="false">更多</button>
+                <div class="mobile-more-panel">
+                  <button id="precious-download-template" class="ghost-button action-button" type="button">下载模板</button>
+                  <button id="precious-download-current" class="ghost-button action-button" type="button">导出当前数据</button>
+                  <button id="precious-load-sample" class="ghost-button action-button" type="button">加载示例</button>
+                  <button id="precious-clear-local-data" class="ghost-button action-button danger-button" type="button">清空本地数据</button>
+                </div>
               </div>
             </div>
+            <div id="precious-current-file-label" class="current-file-label" aria-live="polite">当前数据：未加载</div>
+            <div id="precious-dirty-indicator" class="dirty-indicator" aria-live="polite" hidden>当前数据已修改，尚未导出</div>
+            <div id="precious-sync-status" class="sync-status" aria-live="polite">准备就绪</div>
           </div>
-          <div id="current-file-label" class="current-file-label" aria-live="polite">当前数据：未加载</div>
-          <div id="dirty-indicator" class="dirty-indicator" aria-live="polite" hidden>当前数据已修改，尚未导出</div>
-          <div id="sync-status" class="sync-status" aria-live="polite">准备就绪</div>
-        </div>
-      </header>
+        </header>
 
-      <main class="main-content">
-        <section class="section" id="precious-section"></section>
-      </main>
+        <main class="main-content">
+          <section class="section" id="precious-section"></section>
+        </main>
+      </div>
+
+      <input id="precious-upload-input" type="file" accept="application/json,.json" hidden />
+
+      <dialog id="precious-income-dialog" class="edit-dialog">
+        <form method="dialog" id="precious-income-form" class="edit-form">
+          <div class="dialog-header">
+            <h3 id="precious-income-title">新增收入记录</h3>
+          </div>
+          <div class="form-grid precious-income-form-grid">
+            <label>
+              <span>材料</span>
+              <select id="precious-income-material-input" name="material" required>
+                <option value="sanctifyingUnction">祝圣之霜</option>
+                <option value="sanctifyingEssence">启圣之尘</option>
+              </select>
+            </label>
+            <label>
+              <span>来源</span>
+              <select id="precious-income-source-input" name="source" required></select>
+            </label>
+            <div id="precious-income-mode-fields" class="form-span-2"></div>
+            <label class="form-span-2">
+              <span>备注（可选）</span>
+              <input id="precious-income-note-input" name="note" placeholder="补充说明" />
+            </label>
+          </div>
+          <div class="dialog-actions">
+            <button type="button" class="ghost-button mobile-dialog-cancel" data-dialog-cancel="income">取消</button>
+            <button type="button" class="ghost-button danger-button" id="precious-income-delete">删除</button>
+            <button type="submit" class="primary-button">保存</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="precious-expense-dialog" class="edit-dialog">
+        <form method="dialog" id="precious-expense-form" class="edit-form">
+          <div class="dialog-header">
+            <h3 id="precious-expense-title">新增支出记录</h3>
+          </div>
+          <div class="form-grid">
+            <label>
+              <span>材料</span>
+              <select id="precious-expense-material-input" name="material" required>
+                <option value="sanctifyingUnction">祝圣之霜</option>
+                <option value="sanctifyingEssence">启圣之尘</option>
+              </select>
+            </label>
+            <label>
+              <span>数量</span>
+              <input id="precious-expense-amount-input" name="amount" type="number" min="1" required readonly />
+            </label>
+            <div class="version-picker version-picker-row" id="precious-expense-version-picker">
+              <span class="version-picker-label">版本</span>
+              <button type="button" class="version-picker-trigger" id="precious-expense-version-trigger">
+                <span id="precious-expense-version-trigger-text">请选择版本</span>
+              </button>
+            </div>
+            <label>
+              <span>圣遗物套装</span>
+              <input id="precious-expense-set-name-input" name="setName" required />
+            </label>
+            <label>
+              <span>部位</span>
+              <select id="precious-expense-slot-input" name="slot" required></select>
+            </label>
+            <label>
+              <span>属性</span>
+              <select id="precious-expense-main-stat-input" name="mainStat" required></select>
+            </label>
+            <label>
+              <span>备注（可选）</span>
+              <input id="precious-expense-note-input" name="note" placeholder="补充说明" />
+            </label>
+          </div>
+          <div class="dialog-actions">
+            <button type="button" class="ghost-button mobile-dialog-cancel" data-dialog-cancel="expense">取消</button>
+            <button type="button" class="ghost-button danger-button" id="precious-expense-delete">删除</button>
+            <button type="submit" class="primary-button">保存</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="version-picker-dialog" class="version-picker-dialog">
+        <div class="version-picker-dialog-shell">
+          <div class="dialog-header version-picker-dialog-header">
+            <h3 id="version-picker-dialog-title">选择版本</h3>
+          </div>
+          <div id="version-picker-select-shell">
+            <div class="cascade-picker version-picker-dialog-body">
+              <div class="cascade-column" id="version-picker-group-list" role="listbox" aria-label="版本组"></div>
+              <div class="cascade-column" id="version-picker-version-list" role="listbox" aria-label="具体版本"></div>
+            </div>
+          </div>
+          <div id="version-picker-edit-shell" hidden>
+            <div class="version-picker-editor-row">
+              <label>
+                <span id="version-picker-editor-label">数量</span>
+                <input id="version-picker-editor-input" type="number" min="0" />
+              </label>
+              <button type="button" class="primary-button" id="version-picker-editor-save">保存当前版本数量</button>
+            </div>
+            <div id="version-picker-editor-hint" class="empty-state"></div>
+            <div id="version-picker-edit-list" class="version-entry-list"></div>
+          </div>
+        </div>
+      </dialog>
     </div>
 
-    <input id="upload-input" type="file" accept="application/json,.json" hidden />
-
-    <dialog id="precious-income-dialog" class="edit-dialog">
-      <form method="dialog" id="precious-income-form" class="edit-form">
-        <div class="dialog-header">
-          <h3 id="precious-income-title">新增收入记录</h3>
-        </div>
-        <div class="form-grid precious-income-form-grid">
-          <label>
-            <span>材料</span>
-            <select id="precious-income-material-input" name="material" required>
-              <option value="sanctifyingUnction">祝圣之霜</option>
-              <option value="sanctifyingEssence">启圣之尘</option>
-            </select>
-          </label>
-          <label>
-            <span>来源</span>
-            <select id="precious-income-source-input" name="source" required></select>
-          </label>
-          <div id="precious-income-mode-fields" class="form-span-2"></div>
-          <label class="form-span-2">
-            <span>备注（可选）</span>
-            <input id="precious-income-note-input" name="note" placeholder="补充说明" />
-          </label>
-        </div>
-        <div class="dialog-actions">
-          <button type="button" class="ghost-button mobile-dialog-cancel" data-dialog-cancel="income">取消</button>
-          <button type="button" class="ghost-button danger-button" id="precious-income-delete">删除</button>
-          <button type="submit" class="primary-button">保存</button>
-        </div>
-      </form>
-    </dialog>
-
-    <dialog id="precious-expense-dialog" class="edit-dialog">
-      <form method="dialog" id="precious-expense-form" class="edit-form">
-        <div class="dialog-header">
-          <h3 id="precious-expense-title">新增支出记录</h3>
-        </div>
-        <div class="form-grid">
-          <label>
-            <span>材料</span>
-            <select id="precious-expense-material-input" name="material" required>
-              <option value="sanctifyingUnction">祝圣之霜</option>
-              <option value="sanctifyingEssence">启圣之尘</option>
-            </select>
-          </label>
-          <label>
-            <span>数量</span>
-            <input id="precious-expense-amount-input" name="amount" type="number" min="1" required readonly />
-          </label>
-          <div class="version-picker version-picker-row" id="precious-expense-version-picker">
-            <span class="version-picker-label">版本</span>
-            <button type="button" class="version-picker-trigger" id="precious-expense-version-trigger">
-              <span id="precious-expense-version-trigger-text">请选择版本</span>
-            </button>
-          </div>
-          <label>
-            <span>圣遗物套装</span>
-            <input id="precious-expense-set-name-input" name="setName" required />
-          </label>
-          <label>
-            <span>部位</span>
-            <select id="precious-expense-slot-input" name="slot" required></select>
-          </label>
-          <label>
-            <span>属性</span>
-            <select id="precious-expense-main-stat-input" name="mainStat" required></select>
-          </label>
-          <label>
-            <span>备注（可选）</span>
-            <input id="precious-expense-note-input" name="note" placeholder="补充说明" />
-          </label>
-        </div>
-        <div class="dialog-actions">
-          <button type="button" class="ghost-button mobile-dialog-cancel" data-dialog-cancel="expense">取消</button>
-          <button type="button" class="ghost-button danger-button" id="precious-expense-delete">删除</button>
-          <button type="submit" class="primary-button">保存</button>
-        </div>
-      </form>
-    </dialog>
-
-    <dialog id="version-picker-dialog" class="version-picker-dialog">
-      <div class="version-picker-dialog-shell">
-        <div class="dialog-header version-picker-dialog-header">
-          <h3 id="version-picker-dialog-title">选择版本</h3>
-        </div>
-        <div id="version-picker-select-shell">
-          <div class="cascade-picker version-picker-dialog-body">
-            <div class="cascade-column" id="version-picker-group-list" role="listbox" aria-label="版本组"></div>
-            <div class="cascade-column" id="version-picker-version-list" role="listbox" aria-label="具体版本"></div>
-          </div>
-        </div>
-        <div id="version-picker-edit-shell" hidden>
-          <div class="version-picker-editor-row">
-            <label>
-              <span id="version-picker-editor-label">数量</span>
-              <input id="version-picker-editor-input" type="number" min="0" />
-            </label>
-            <button type="button" class="primary-button" id="version-picker-editor-save">保存当前版本数量</button>
-          </div>
-          <div id="version-picker-editor-hint" class="empty-state"></div>
-          <div id="version-picker-edit-list" class="version-entry-list"></div>
-        </div>
-      </div>
-    </dialog>
-
-    <script>
-      (() => {
-        const mediaQuery = window.matchMedia('(max-width: 760px)');
-        const menus = Array.from(document.querySelectorAll('.mobile-more-actions'));
-        const mobileExportButton = document.querySelector('#mobile-download-current');
-        const exportButton = document.querySelector('#download-current');
-
-        function syncMobileMoreState() {
-          menus.forEach((menu) => {
-            if (mediaQuery.matches) {
-              menu.classList.remove('is-open');
-            } else {
-              menu.classList.add('is-open');
-            }
-            menu.querySelector('.mobile-more-trigger')?.setAttribute('aria-expanded', menu.classList.contains('is-open') ? 'true' : 'false');
-          });
-        }
-
-        function closeMenusOutside(event) {
-          if (!mediaQuery.matches) return;
-          menus.forEach((menu) => {
-            if (menu.classList.contains('is-open') && !menu.contains(event.target)) {
-              menu.classList.remove('is-open');
-              menu.querySelector('.mobile-more-trigger')?.setAttribute('aria-expanded', 'false');
-            }
-          });
-        }
-
-        function closeMenu(menu) {
-          menu.classList.remove('is-open');
-          menu.querySelector('.mobile-more-trigger')?.setAttribute('aria-expanded', 'false');
-        }
-
-        mediaQuery.addEventListener('change', syncMobileMoreState);
-        menus.forEach((menu) => {
-          menu.querySelector('.mobile-more-trigger')?.addEventListener('click', () => {
-            if (!mediaQuery.matches) return;
-            const open = !menu.classList.contains('is-open');
-            menus.forEach((item) => {
-              closeMenu(item);
-            });
-            menu.classList.toggle('is-open', open);
-            menu.querySelector('.mobile-more-trigger')?.setAttribute('aria-expanded', open ? 'true' : 'false');
-          });
-          menu.querySelectorAll('.mobile-more-panel button').forEach((button) => {
-            button.addEventListener('click', () => {
-              if (mediaQuery.matches) closeMenu(menu);
-            });
-          });
-        });
-        document.addEventListener('pointerdown', closeMenusOutside, true);
-        document.addEventListener('click', closeMenusOutside, true);
-        document.addEventListener('keydown', (event) => {
-          if (!mediaQuery.matches || event.key !== 'Escape') return;
-          menus.forEach(closeMenu);
-        });
-        mobileExportButton?.addEventListener('click', () => exportButton?.click());
-        syncMobileMoreState();
-      })();
-    </script>
-    <script>
-      (() => {
-        const scripts = [
-          './assets/js/version-info.js',
-          './assets/js/precious/core.js',
-          './assets/js/precious/view.js',
-          './assets/js/precious/editor.js',
-          './assets/js/precious/app.js',
-        ];
-        document.write(scripts.map((src) => `<script src="${src}?v=${preciousAssetVersion}"><\/script>`).join(''));
-      })();
-    </script>
+    <script src="./assets/js/version-info.js?v=20261217"></script>
+    <script src="./assets/js/shared/view.js?v=20261217"></script>
+    <script src="./assets/js/precious/core.js?v=20261217"></script>
+    <script src="./assets/js/precious/view.js?v=20261217"></script>
+    <script src="./assets/js/precious/editor.js?v=20261217"></script>
+    <script src="./assets/js/precious/app.js?v=20261217"></script>
+    <script>GenshinLog.precious.mount(document.querySelector('[data-genshin-view="precious"]'));</script>
   </body>
 </html>

@@ -1,242 +1,258 @@
-function setFieldVisible(fieldName, visible) {
-  const field = editForm.querySelector(`[data-field="${fieldName}"]`);
-  if (!field) return;
-  field.style.display = visible ? '' : 'none';
-}
+'use strict';
 
-function syncBodyDialogState() {
-  const anyOpen = Boolean(
-    editDialog?.open || totalPullsDialog?.open || uigfReviewDialog?.open || characterPullDialog?.open,
-  );
-  document.documentElement.classList.toggle('dialog-open', anyOpen);
-  document.body.classList.toggle('dialog-open', anyOpen);
-}
+GenshinLog.wish.editor = (view) => {
+  const { root, state } = view;
+  const { shared } = GenshinLog;
 
-function closeEditDialog() {
-  if (!editDialog?.open) return;
-  editDialog.close();
-  syncBodyDialogState();
-  currentEditing = null;
-}
-
-function closeTotalPullsDialog() {
-  if (!totalPullsDialog?.open) return;
-  totalPullsDialog.close();
-  syncBodyDialogState();
-  currentTotalPullsEditing = null;
-}
-
-function closeUigfReviewDialog() {
-  if (!uigfReviewDialog?.open) return;
-  uigfReviewDialog.close();
-  syncBodyDialogState();
-}
-
-function buildRecordId(bannerKey, pullIndex) {
-  return `${bannerKey}-${pullIndex}-${Date.now()}`;
-}
-
-function getBannerHistory(bannerKey) {
-  return currentData?.wishData?.[bannerKey]?.fiveStarHistory ?? [];
-}
-
-function findRecord(bannerKey, recordId) {
-  return getBannerHistory(bannerKey).find((item) => String(item.id) === String(recordId)) ?? null;
-}
-
-function configureEditForm(bannerKey, item) {
-  const standard = isStandardBanner(bannerKey);
-  const weapon = isWeaponBanner(bannerKey);
-
-  setFieldVisible('resultType', !standard);
-  setFieldVisible('capturingRadiance', shouldShowCapturingRadiance(bannerKey));
-  setFieldVisible('pullVersionLabel', !standard);
-  setFieldVisible('pullVersionGroup', !standard);
-  setFieldVisible('time', true);
-  setFieldVisible('source', true);
-
-  editForm.pullIndex.value = item.pullIndex ?? '';
-  editForm.itemName.value = item.itemName ?? '';
-  editForm.itemType.value = item.itemType ?? (weapon ? '武器' : '角色');
-  editForm.time.value = item.time ?? '';
-  editForm.source.value = item.source ?? 'manual';
-
-  if (standard) {
-    editForm.resultType.value = 'off-banner';
-    editForm.capturingRadiance.value = '';
-    editForm.pullVersionLabel.value = '';
-    editForm.pullVersionGroup.value = '';
-    return;
+  function setFieldVisible(fieldName, visible) {
+    const field = view.core.editForm.querySelector(`[data-field="${fieldName}"]`);
+    if (!field) return;
+    field.style.display = visible ? '' : 'none';
   }
 
-  editForm.resultType.value = item.resultType ?? 'unknown';
-  editForm.pullVersionLabel.value = item.pullVersion?.label ?? '';
-  editForm.pullVersionGroup.value = item.pullVersion?.group ?? '';
-
-  if (weapon) {
-    editForm.capturingRadiance.value = '';
-    return;
+  function syncBodyDialogState() {
+    shared.syncDialogScroll(root.ownerDocument);
   }
 
-  editForm.capturingRadiance.value = item.capturingRadiance === null || item.capturingRadiance === undefined
-    ? ''
-    : String(Boolean(item.capturingRadiance));
-}
-
-function openCreateDialog(bannerKey) {
-  if (!currentData) return;
-  currentEditing = { mode: 'create', bannerKey, recordId: null };
-  configureEditForm(bannerKey, {
-    pullIndex: '',
-    itemName: '',
-    itemType: isWeaponBanner(bannerKey) ? '武器' : '角色',
-    resultType: isStandardBanner(bannerKey) ? 'off-banner' : 'up',
-    capturingRadiance: null,
-    pullVersion: null,
-    time: null,
-    source: 'manual',
-  });
-  editDeleteBtn.style.display = 'none';
-  editDialog.querySelector('h3').textContent = '新增 5★ 记录';
-  editDialog.showModal();
-  syncBodyDialogState();
-}
-
-function openEditDialog(bannerKey, recordId) {
-  const item = findRecord(bannerKey, recordId);
-  if (!item) return;
-
-  currentEditing = { mode: 'edit', bannerKey, recordId };
-  configureEditForm(bannerKey, item);
-  editDeleteBtn.style.display = '';
-  editDialog.querySelector('h3').textContent = '修改 5★ 记录';
-  editDialog.showModal();
-  syncBodyDialogState();
-}
-
-function openTotalPullsDialog(bannerKey) {
-  if (!currentData) return;
-  currentTotalPullsEditing = bannerKey;
-  const banner = BANNERS.find((item) => item.key === bannerKey);
-  totalPullsLabel.textContent = `${banner?.label ?? '当前池子'}总抽数`;
-  totalPullsInput.value = String(currentData.wishData[bannerKey].totalPulls ?? 0);
-  totalPullsDialog.showModal();
-  syncBodyDialogState();
-}
-
-function normalizeRecordInput(bannerKey) {
-  const pullIndex = Number(editForm.pullIndex.value);
-  if (!Number.isFinite(pullIndex) || pullIndex <= 0) {
-    throw new Error('抽位必须是大于 0 的数字。');
+  function closeEditDialog() {
+    if (!view.core.editDialog?.open) return;
+    view.core.editDialog.close();
+    syncBodyDialogState();
+    state.currentEditing = null;
   }
 
-  const itemName = editForm.itemName.value.trim();
-  if (!itemName) {
-    throw new Error('名称不能为空。');
+  function closeTotalPullsDialog() {
+    if (!view.core.totalPullsDialog?.open) return;
+    view.core.totalPullsDialog.close();
+    syncBodyDialogState();
+    state.currentTotalPullsEditing = null;
   }
 
-  const time = editForm.time.value.trim() || null;
-  const source = editForm.source.value || 'manual';
-  const standard = isStandardBanner(bannerKey);
+  function closeUigfReviewDialog() {
+    if (!view.core.uigfReviewDialog?.open) return;
+    view.core.uigfReviewDialog.close();
+    syncBodyDialogState();
+  }
 
-  return {
-    pullIndex,
-    itemName,
-    itemType: editForm.itemType.value,
-    resultType: standard ? 'off-banner' : editForm.resultType.value,
-    capturingRadiance: shouldShowCapturingRadiance(bannerKey)
-      ? (editForm.capturingRadiance.value === '' ? null : editForm.capturingRadiance.value === 'true')
-      : null,
-    pullVersion: standard
-      ? null
-      : {
-          label: editForm.pullVersionLabel.value.trim() || '',
-          group: editForm.pullVersionGroup.value.trim() || null,
+  function buildRecordId(bannerKey, pullIndex) {
+    return `${bannerKey}-${pullIndex}-${Date.now()}`;
+  }
+
+  function getBannerHistory(bannerKey) {
+    return state.currentData?.wishData?.[bannerKey]?.fiveStarHistory ?? [];
+  }
+
+  function findRecord(bannerKey, recordId) {
+    return getBannerHistory(bannerKey).find((item) => String(item.id) === String(recordId)) ?? null;
+  }
+
+  function configureEditForm(bannerKey, item) {
+    const standard = view.core.isStandardBanner(bannerKey);
+    const weapon = view.core.isWeaponBanner(bannerKey);
+
+    setFieldVisible('resultType', !standard);
+    setFieldVisible('capturingRadiance', view.core.shouldShowCapturingRadiance(bannerKey));
+    setFieldVisible('pullVersionLabel', !standard);
+    setFieldVisible('pullVersionGroup', !standard);
+    setFieldVisible('time', true);
+    setFieldVisible('source', true);
+
+    view.core.editForm.pullIndex.value = item.pullIndex ?? '';
+    view.core.editForm.itemName.value = item.itemName ?? '';
+    view.core.editForm.itemType.value = item.itemType ?? (weapon ? '武器' : '角色');
+    view.core.editForm.time.value = item.time ?? '';
+    view.core.editForm.source.value = item.source ?? 'manual';
+
+    if (standard) {
+      view.core.editForm.resultType.value = 'off-banner';
+      view.core.editForm.capturingRadiance.value = '';
+      view.core.editForm.pullVersionLabel.value = '';
+      view.core.editForm.pullVersionGroup.value = '';
+      return;
+    }
+
+    view.core.editForm.resultType.value = item.resultType ?? 'unknown';
+    view.core.editForm.pullVersionLabel.value = item.pullVersion?.label ?? '';
+    view.core.editForm.pullVersionGroup.value = item.pullVersion?.group ?? '';
+
+    if (weapon) {
+      view.core.editForm.capturingRadiance.value = '';
+      return;
+    }
+
+    view.core.editForm.capturingRadiance.value = item.capturingRadiance === null || item.capturingRadiance === undefined
+      ? ''
+      : String(Boolean(item.capturingRadiance));
+  }
+
+  function openCreateDialog(bannerKey) {
+    if (!state.currentData) return;
+    state.currentEditing = { mode: 'create', bannerKey, recordId: null };
+    configureEditForm(bannerKey, {
+      pullIndex: '',
+      itemName: '',
+      itemType: view.core.isWeaponBanner(bannerKey) ? '武器' : '角色',
+      resultType: view.core.isStandardBanner(bannerKey) ? 'off-banner' : 'up',
+      capturingRadiance: null,
+      pullVersion: null,
+      time: null,
+      source: 'manual',
+    });
+    view.core.editDeleteBtn.style.display = 'none';
+    view.core.editDialog.querySelector('h3').textContent = '新增 5★ 记录';
+    view.core.editDialog.showModal();
+    syncBodyDialogState();
+  }
+
+  function openEditDialog(bannerKey, recordId) {
+    const item = findRecord(bannerKey, recordId);
+    if (!item) return;
+
+    state.currentEditing = { mode: 'edit', bannerKey, recordId };
+    configureEditForm(bannerKey, item);
+    view.core.editDeleteBtn.style.display = '';
+    view.core.editDialog.querySelector('h3').textContent = '修改 5★ 记录';
+    view.core.editDialog.showModal();
+    syncBodyDialogState();
+  }
+
+  function openTotalPullsDialog(bannerKey) {
+    if (!state.currentData) return;
+    state.currentTotalPullsEditing = bannerKey;
+    const banner = view.core.BANNERS.find((item) => item.key === bannerKey);
+    view.core.totalPullsLabel.textContent = `${banner?.label ?? '当前池子'}总抽数`;
+    view.core.totalPullsInput.value = String(state.currentData.wishData[bannerKey].totalPulls ?? 0);
+    view.core.totalPullsDialog.showModal();
+    syncBodyDialogState();
+  }
+
+  function normalizeRecordInput(bannerKey) {
+    const pullIndex = Number(view.core.editForm.pullIndex.value);
+    if (!Number.isFinite(pullIndex) || pullIndex <= 0) {
+      throw new Error('抽位必须是大于 0 的数字。');
+    }
+
+    const itemName = view.core.editForm.itemName.value.trim();
+    if (!itemName) {
+      throw new Error('名称不能为空。');
+    }
+
+    const time = view.core.editForm.time.value.trim() || null;
+    const source = view.core.editForm.source.value || 'manual';
+    const standard = view.core.isStandardBanner(bannerKey);
+
+    return {
+      pullIndex,
+      itemName,
+      itemType: view.core.editForm.itemType.value,
+      resultType: standard ? 'off-banner' : view.core.editForm.resultType.value,
+      capturingRadiance: view.core.shouldShowCapturingRadiance(bannerKey)
+        ? (view.core.editForm.capturingRadiance.value === '' ? null : view.core.editForm.capturingRadiance.value === 'true')
+        : null,
+      pullVersion: standard
+        ? null
+        : {
+            label: view.core.editForm.pullVersionLabel.value.trim() || '',
+            group: view.core.editForm.pullVersionGroup.value.trim() || null,
+          },
+      time,
+      source,
+    };
+  }
+
+  function replaceBannerHistory(bannerKey, nextHistory) {
+    state.currentData.wishData[bannerKey].fiveStarHistory = nextHistory
+      .map((item) => ({ ...item }))
+      .sort((a, b) => a.pullIndex - b.pullIndex);
+  }
+
+  function updateBannerTotalPullsFloor(bannerKey) {
+    const banner = state.currentData.wishData[bannerKey];
+    const maxPullIndex = Math.max(0, ...banner.fiveStarHistory.map((item) => Number(item.pullIndex) || 0));
+    if (banner.totalPulls < maxPullIndex) {
+      banner.totalPulls = maxPullIndex;
+    }
+  }
+
+  function saveEditedRecord() {
+    if (!state.currentEditing || !state.currentData) return;
+
+    const { bannerKey, mode, recordId } = state.currentEditing;
+    const nextRecord = normalizeRecordInput(bannerKey);
+    const history = getBannerHistory(bannerKey);
+
+    const duplicate = history.find((item) => item.pullIndex === nextRecord.pullIndex && String(item.id) !== String(recordId));
+    if (duplicate) {
+      throw new Error(`该池子中已存在抽位 ${nextRecord.pullIndex} 的记录。`);
+    }
+
+    if (mode === 'create') {
+      replaceBannerHistory(bannerKey, [
+        ...history,
+        {
+          id: buildRecordId(bannerKey, nextRecord.pullIndex),
+          ...nextRecord,
         },
-    time,
-    source,
-  };
-}
+      ]);
+    } else {
+      replaceBannerHistory(
+        bannerKey,
+        history.map((item) => (String(item.id) === String(recordId)
+          ? {
+              ...item,
+              ...nextRecord,
+            }
+          : item)),
+      );
+    }
 
-function replaceBannerHistory(bannerKey, nextHistory) {
-  currentData.wishData[bannerKey].fiveStarHistory = nextHistory
-    .map((item) => ({ ...item }))
-    .sort((a, b) => a.pullIndex - b.pullIndex);
-}
-
-function updateBannerTotalPullsFloor(bannerKey) {
-  const banner = currentData.wishData[bannerKey];
-  const maxPullIndex = Math.max(0, ...banner.fiveStarHistory.map((item) => Number(item.pullIndex) || 0));
-  if (banner.totalPulls < maxPullIndex) {
-    banner.totalPulls = maxPullIndex;
-  }
-}
-
-function saveEditedRecord() {
-  if (!currentEditing || !currentData) return;
-
-  const { bannerKey, mode, recordId } = currentEditing;
-  const nextRecord = normalizeRecordInput(bannerKey);
-  const history = getBannerHistory(bannerKey);
-
-  const duplicate = history.find((item) => item.pullIndex === nextRecord.pullIndex && String(item.id) !== String(recordId));
-  if (duplicate) {
-    throw new Error(`该池子中已存在抽位 ${nextRecord.pullIndex} 的记录。`);
+    updateBannerTotalPullsFloor(bannerKey);
+    view.core.markEdited();
+    view.core.rerender();
   }
 
-  if (mode === 'create') {
-    replaceBannerHistory(bannerKey, [
-      ...history,
-      {
-        id: buildRecordId(bannerKey, nextRecord.pullIndex),
-        ...nextRecord,
-      },
-    ]);
-  } else {
+  function deleteEditedRecord() {
+    if (!state.currentEditing || state.currentEditing.mode !== 'edit' || !state.currentData) return;
+
+    const { bannerKey, recordId } = state.currentEditing;
+    const history = getBannerHistory(bannerKey);
     replaceBannerHistory(
       bannerKey,
-      history.map((item) => (String(item.id) === String(recordId)
-        ? {
-            ...item,
-            ...nextRecord,
-          }
-        : item)),
+      history.filter((item) => String(item.id) !== String(recordId)),
     );
+    view.core.markEdited();
+    view.core.rerender();
   }
 
-  updateBannerTotalPullsFloor(bannerKey);
-  markEdited();
-  rerender();
-}
+  function saveTotalPulls() {
+    if (!state.currentData || !state.currentTotalPullsEditing) return;
 
-function deleteEditedRecord() {
-  if (!currentEditing || currentEditing.mode !== 'edit' || !currentData) return;
+    const bannerKey = state.currentTotalPullsEditing;
+    const nextTotalPulls = Number(view.core.totalPullsInput.value);
+    if (!Number.isFinite(nextTotalPulls) || nextTotalPulls < 0) {
+      throw new Error('总抽数必须是大于等于 0 的数字。');
+    }
 
-  const { bannerKey, recordId } = currentEditing;
-  const history = getBannerHistory(bannerKey);
-  replaceBannerHistory(
-    bannerKey,
-    history.filter((item) => String(item.id) !== String(recordId)),
-  );
-  markEdited();
-  rerender();
-}
+    const maxPullIndex = Math.max(0, ...state.currentData.wishData[bannerKey].fiveStarHistory.map((item) => Number(item.pullIndex) || 0));
+    if (nextTotalPulls < maxPullIndex) {
+      throw new Error(`总抽数不能小于当前 5★ 最大抽位 ${maxPullIndex}。`);
+    }
 
-function saveTotalPulls() {
-  if (!currentData || !currentTotalPullsEditing) return;
-
-  const bannerKey = currentTotalPullsEditing;
-  const nextTotalPulls = Number(totalPullsInput.value);
-  if (!Number.isFinite(nextTotalPulls) || nextTotalPulls < 0) {
-    throw new Error('总抽数必须是大于等于 0 的数字。');
+    state.currentData.wishData[bannerKey].totalPulls = nextTotalPulls;
+    view.core.markEdited();
+    view.core.rerender();
   }
 
-  const maxPullIndex = Math.max(0, ...currentData.wishData[bannerKey].fiveStarHistory.map((item) => Number(item.pullIndex) || 0));
-  if (nextTotalPulls < maxPullIndex) {
-    throw new Error(`总抽数不能小于当前 5★ 最大抽位 ${maxPullIndex}。`);
-  }
-
-  currentData.wishData[bannerKey].totalPulls = nextTotalPulls;
-  markEdited();
-  rerender();
-}
+  return {
+    closeEditDialog,
+    closeTotalPullsDialog,
+    closeUigfReviewDialog,
+    deleteEditedRecord,
+    openCreateDialog,
+    openEditDialog,
+    openTotalPullsDialog,
+    saveEditedRecord,
+    saveTotalPulls,
+    syncBodyDialogState,
+  };
+};
