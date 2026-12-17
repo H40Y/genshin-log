@@ -53,7 +53,8 @@
 
       shared.bindDialogBackdropClose(core.uigfReviewDialog, editor.closeUigfReviewDialog);
       core.uigfReviewDialog?.addEventListener('close', () => {
-        state.pendingUigfReview = null;
+        // The close event can arrive after a new review has already opened.
+        if (!core.uigfReviewDialog.open) state.pendingUigfReview = null;
         editor.syncBodyDialogState();
       });
       core.editForm?.addEventListener('submit', (event) => {

@@ -12,8 +12,6 @@
   font-family: Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
-:where([data-genshin-view], [data-genshin-view] *) { box-sizing: border-box; }
-
 body:has([data-genshin-view]) { margin: 0; color: var(--text); background: linear-gradient(180deg, #0a0f1d 0%, #10172b 100%); }
 
 :where([data-genshin-view]) .app-shell { max-width: 1440px; margin: 0 auto; padding: 24px; }
@@ -156,11 +154,9 @@ html.dialog-open:has([data-genshin-view]), body.dialog-open:has([data-genshin-vi
   :where([data-genshin-view]) .topbar-actions { align-items: flex-start; width: 100%; }
   :where([data-genshin-view]) .tools-actions-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; justify-content: flex-start; position: relative; width: 100%; }
   :where([data-genshin-view]) .tools-actions-top > .action-button, :where([data-genshin-view]) .mobile-more-trigger { min-width: 0; width: 100%; padding-left: 10px; padding-right: 10px; }
-  :is(#precious-upload-trigger, #spending-upload-trigger) { order: 1; }
   :where([data-genshin-view="precious"], [data-genshin-view="spending"]) .tools-actions .mobile-export-proxy { display: inline-flex; order: 2; }
   :is(#precious-download-current, #spending-download-current) { display: none; }
-  :where([data-genshin-view]) .mobile-more-actions { order: 3; }
-  :where([data-genshin-view]) .mobile-more-actions { display: block; position: relative; }
+  :where([data-genshin-view]) .mobile-more-actions { order: 3; display: block; position: relative; }
   :where([data-genshin-view]) .tools-actions .mobile-more-trigger { display: inline-flex; justify-content: center; list-style: none; }
   :where([data-genshin-view]) .desktop-action-label { display: none; }
   :where([data-genshin-view]) .mobile-action-label { display: inline; }

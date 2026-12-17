@@ -1,16 +1,12 @@
 # 贵重资源 JSON 导入导出说明
 
-本文档说明贵重资源页的 JSON 格式。该格式用于页面顶部的“上传 JSON”“下载模板”“导出当前数据”功能。
+本文档说明贵重资源的单模块 JSON 格式。打开 [`index.html#precious`](../index.html#precious)，用**下载模块模板**获取 `precious-resources.schema-v2.template.json`，用**导出当前模块**保存 `precious-resources.YYMMDD.json`。单模块 v1 文件会在导入时迁移到 v2，导出统一使用 v2。
 
-## 适用范围
+## 备份与恢复范围
 
-- 页面：`index-precious.html`
-- 数据类型：`dataType: "precious-resources"`
-- 当前格式：`schemaVersion: 2`
-- 模板文件名：`precious-resources.schema-v2.template.json`
-- 当前数据文件名：`precious-resources.YYMMDD.json`
+在任意页签点击**上传 JSON**并选择 `precious-resources` 单模块文件，只替换贵重资源的数据和未导出状态，导入后显示贵重资源页签。若选的是 `genshin-log` v1 完整存档，通过校验并确认后将替换三个模块。完整示例和跨环境恢复步骤见 [存档与迁移](../README.md#存档与迁移)。
 
-页面仍可导入 `schemaVersion: 1`，导入时会自动迁移到版本 2。
+如果新入口无法迁移旧缓存，在原浏览器配置和原文件位置打开 [`index-precious.html?legacy-backup`](../index-precious.html?legacy-backup)，下载 `precious-resources.legacy.YYMMDD.json`，然后在可写的环境上传此文件。遇到缓存损坏或写入失败时，先按页面提示备份可读取的数据。
 
 ## 顶层结构
 

@@ -1,24 +1,12 @@
 # 抽卡记录 JSON 导入导出说明
 
-本文档说明抽卡记录页的原生 JSON 格式。该格式用于页面顶部的“上传 JSON”“下载模板”“导出当前数据”功能。
+本文档说明抽卡记录的单模块 JSON 格式。打开 [`index.html#wish`](../index.html#wish)，用**下载模块模板**获取 `wish-data.schema-v4.template.json`，用**导出当前模块**保存 `wish-data.YYMMDD.json`。历史文件省略 `dataType` 时，可由 `wishData` 的三池结构识别。
 
-## 适用页面
+## 备份与恢复范围
 
-- 页面文件：`index-wish.html`
-- 脚本目录：`assets/js/wish/`（导入导出逻辑位于 `import-export.js`）
-- 数据类型：`dataType: "wish-history"`
-- 当前支持格式版本：`schemaVersion: 4`
-- 模板导出文件名：`wish-data.schema-v4.template.json`
-- 当前数据导出文件名：`wish-data.schema-v4.export.json`
+在任意页签点击**上传 JSON**并选择 `wish-history` 单模块文件，只替换抽卡记录的数据和未导出状态，导入后显示抽卡记录页签。若选的是 `genshin-log` v1 完整存档，通过校验并确认后将替换三个模块。完整示例和跨环境恢复步骤见 [存档与迁移](../README.md#存档与迁移)。
 
-## 使用流程
-
-1. 打开 `index-wish.html`。
-2. 点击“下载模板”获取空白模板，或点击“上传 JSON”导入已有数据。
-3. 在页面中编辑总抽数、5 星记录等内容。
-4. 页面提示“当前数据已修改，尚未导出”时，点击“导出当前数据”保存为 JSON 文件。
-
-导入成功后，页面会把数据写入浏览器 `localStorage`，刷新页面仍可恢复。导出才会生成可备份、可迁移的 JSON 文件。
+如果新入口无法迁移旧缓存，在原浏览器配置和原文件位置打开 [`index-wish.html?legacy-backup`](../index-wish.html?legacy-backup)，下载 `wish-data.legacy.YYMMDD.json`，然后在可写的环境上传此文件。遇到缓存损坏或写入失败时，先按页面提示备份可读取的数据。
 
 ## 顶层结构
 
@@ -223,6 +211,6 @@
 ## 注意事项
 
 - 页面编辑只会更新浏览器中的当前数据，不会自动写回原 JSON 文件。
-- 要保留编辑结果，必须点击“导出当前数据”。
+- 要保存可迁移的文件，可使用**导出当前模块**或**导出全部**。
 - `totalPulls` 应不小于该池子最大 5 星 `pullIndex`。页面内编辑 5 星记录时会自动抬高总抽数，但直接导入 JSON 时建议提前整理正确。
 - `fourStarPullIndices` 只记录抽位和类型，不记录 4 星物品名称。若需要从 UIGF 补充 4 星索引，请参考 `wish-uigf-import.md`。

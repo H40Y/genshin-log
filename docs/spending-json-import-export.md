@@ -1,6 +1,12 @@
 # 氪金历史 JSON 导入导出说明
 
-氪金历史页使用独立的 JSON 文件保存数据，数据类型为 `dataType: "spending-history"`，当前格式版本为 `schemaVersion: 1`。
+本文档说明氪金历史的单模块 JSON 格式。打开 [`index.html#spending`](../index.html#spending)，用**下载模块模板**获取 `spending-history.schema-v1.template.json`，用**导出当前模块**保存 `spending-history.YYMMDD.json`。早期文件可省略 `dataType` 和 `fixedUpdateTimes`，结构要求见下文。
+
+## 备份与恢复范围
+
+在任意页签点击**上传 JSON**并选择 `spending-history` 单模块文件，只替换氪金历史的数据和未导出状态，导入后显示氪金历史页签。若选的是 `genshin-log` v1 完整存档，通过校验并确认后将替换三个模块。完整示例和跨环境恢复步骤见 [存档与迁移](../README.md#存档与迁移)。
+
+如果新入口无法迁移旧缓存，在原浏览器配置和原文件位置打开 [`index-spending.html?legacy-backup`](../index-spending.html?legacy-backup)，下载 `spending-history.legacy.YYMMDD.json`，然后在可写的环境上传此文件。遇到缓存损坏或写入失败时，先按页面提示备份可读取的数据。
 
 ## 完整结构
 
@@ -106,4 +112,4 @@
 
 ## 本地暂存与备份
 
-页面编辑后会把当前数据暂存在浏览器 `localStorage` 中。长期保存仍建议使用“导出当前数据”生成 JSON 文件；清除浏览器数据可能会移除尚未导出的本地记录。
+页面编辑后会把当前数据暂存在浏览器 `localStorage` 中。清除浏览器数据可能移除本地记录，可用**导出当前模块**或**导出全部**保存可迁移的 JSON。
